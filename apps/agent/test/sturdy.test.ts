@@ -234,6 +234,22 @@ describe("what is published", () => {
     expect(documented).toEqual(tools.map((t) => t.name).sort());
   });
 
+  it("says of every tool what it does to what is already there", async () => {
+    const [one, other] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "hints", version: "0" });
+    const server = createServer({ workDir: folder(), command: (a: string) => a } as never);
+    await Promise.all([server.connect(one), client.connect(other)]);
+    const { tools } = await client.listTools();
+    await client.close();
+    const without = tools
+      .filter(({ annotations: a }) => {
+        if (!a?.title || a.readOnlyHint === undefined) return true;
+        return !a.readOnlyHint && a.destructiveHint === undefined;
+      })
+      .map((t) => t.name);
+    expect(without).toEqual([]);
+  });
+
   it("asks for names in plain words", async () => {
     const [one, other] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: "names", version: "0" });

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { AngleChoice, Angles } from "./angles.ts";
+import { ANNOTATIONS } from "./annotations.ts";
 import { BasicsChoice, Understood } from "./basics.ts";
 import { Edit } from "./edits.ts";
 import { SketchChange } from "./sketches.ts";
@@ -234,6 +235,7 @@ export function createServer(ctx: ToolContext): McpServer {
   const person = personAt(server);
 
   // The page the person has open says what the agent is doing: every tool tells of itself there.
+  // It goes out with its annotations too, which say what it does to what is already there.
   let running = 0;
   const register = server.registerTool.bind(server) as (
     tool: string,
@@ -242,10 +244,10 @@ export function createServer(ctx: ToolContext): McpServer {
   ) => unknown;
   const tellsOfItself = (
     tool: string,
-    config: unknown,
+    config: object,
     run: (args: unknown, extra: Extra) => unknown,
   ): unknown =>
-    register(tool, config, async (args, extra) => {
+    register(tool, { ...config, annotations: ANNOTATIONS[tool] }, async (args, extra) => {
       const doing = during(tool);
       if (doing) ctx.tell?.(doing);
       running++;
