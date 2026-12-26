@@ -9,6 +9,7 @@ import { TONES, type Tone } from "./brief.ts";
 import { writeWhole } from "./files.ts";
 import { seal, sealed } from "./seal.ts";
 import { SHAPES, type Shape } from "./shapes.ts";
+import { Hex } from "./transcript.ts";
 
 /** Where a film may go, and the shape its screen has there. The first three put things over it. */
 export const PLACES = {
@@ -91,6 +92,15 @@ export const Basics = z.strictObject({
     .array(z.enum(Object.keys(TONES) as [Tone, ...Tone[]]))
     .max(2)
     .describe("How it feels, the one that leads first."),
+  colors: z
+    .strictObject({
+      words: Hex.optional().describe("The large words that move."),
+      standout: Hex.optional().describe("What stands out among them: a word, a figure, a mark."),
+    })
+    .optional()
+    .describe(
+      "The colors the person wants for the large words that move on screen, not the captions. Only the ones they named: left out, the film goes with what it is made from.",
+    ),
   must: text(300).optional().describe("What can't be left out."),
   ask: text(120).optional().describe("What the viewer should do at the end."),
   avoid: text(300).optional().describe("What they don't want to see."),
@@ -109,6 +119,7 @@ const SAID = [
   "language",
   "audience",
   "tone",
+  "colors",
   "must",
   "ask",
   "avoid",
@@ -202,12 +213,13 @@ export function beatsFor(span: [number, number]): [number, number] {
 
 /** Only what has to do with this film: an answer whose question went away goes with it. */
 function fitting(b: Basics, facts: Facts): Basics {
-  const { fit, edits, voice, ...rest } = b;
+  const { fit, edits, voice, colors, ...rest } = b;
   const kept = Object.fromEntries(
     Object.entries(rest).filter(([, v]) => v !== "" && v !== undefined),
   ) as typeof rest;
   return {
     ...kept,
+    ...(colors && Object.keys(colors).length ? { colors } : {}),
     ...(facts.edit ? { edits: edits ?? [] } : {}),
     ...(refits(b, facts) ? { fit: fit ?? "whole" } : {}),
     ...(b.sound === "voice" ? { voice: voice ?? "any" } : {}),
@@ -339,6 +351,10 @@ export function basicsWords(workDir: string, reference: string): string[] {
   return b ? [b.statement, b.must ?? "", b.ask ?? ""].filter(Boolean) : [];
 }
 
+/** The colors the person picked for the words that move: what a film gets as `picked`. */
+export const pickedColors = (workDir: string, reference: string): Basics["colors"] =>
+  chosenBasics(workDir, reference)?.basics.colors;
+
 /** The apps among the places that put things over the film. */
 export const appsIn = (b: Basics) => PUBLISH_APP_IDS.filter((id) => b.places.includes(id));
 
@@ -394,6 +410,9 @@ export function askedOf(workDir: string, reference: string, step: For): string {
     ask: b.ask ? `At the end the viewer should: ${b.ask}` : null,
     avoid: b.avoid ? `They don't want to see: ${b.avoid}` : null,
     tone: b.tone.length ? `Tone, the first one leading: ${b.tone.join(", ")}` : null,
+    colors: b.colors
+      ? `The large words that move have the colors they picked: ${[b.colors.words ? `the words ${b.colors.words}` : "", b.colors.standout ? `what stands out ${b.colors.standout}` : ""].filter(Boolean).join(", ")}. Take them from picked in "cutside:brand", never typed, so they follow when the person changes them; the captions have their own`
+      : null,
     edits: facts.edit
       ? `Done to their video: ${listed((b.edits ?? []).map((e) => EDITS[e])) || "nothing they marked"}, and nothing else`
       : null,
@@ -420,8 +439,8 @@ export function askedOf(workDir: string, reference: string, step: For): string {
     message: ["what", "audience", "language", "must", "ask", "avoid"],
     brief: ["what", "audience", "tone", "must", "ask", "avoid", "edits"],
     story: ["length", "edits", "language", "must", "ask", "avoid", "sound", "frame"],
-    sketches: ["frame", "covered", "language", "tone", "avoid", "sound"],
-    film: ["frame", "length", "covered", "sound", "music", "language", "must"],
+    sketches: ["frame", "covered", "language", "tone", "colors", "avoid", "sound"],
+    film: ["frame", "length", "covered", "colors", "sound", "music", "language", "must"],
   };
   const said = by[step].map((k) => lines[k]).filter(Boolean);
   return ` What the person answered before starting, which this step goes by: ${said.map((t) => (/[.!?]$/.test(t ?? "") ? t : `${t ?? ""}.`)).join(" ")}`;
@@ -441,5 +460,10 @@ export function basicsInWords(b: Basics, facts: Facts): string[] {
     `Sound: ${b.sound === "voice" ? "narrated" : b.sound === "own" ? "the video's own" : "understood without it"}, ${b.music ? "with their music" : "no music"}, in ${b.language}.`,
     ...(b.audience ? [`For: ${b.audience}.`] : []),
     ...(b.tone.length ? [`It feels: ${b.tone.join(", ")}.`] : []),
+    ...(b.colors
+      ? [
+          `Large words: ${[b.colors.words, b.colors.standout && `${b.colors.standout} to stand out`].filter(Boolean).join(", ")}.`,
+        ]
+      : []),
   ];
 }

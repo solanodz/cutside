@@ -214,7 +214,9 @@ import { appNames, Apps, appsOf, appsSaidAt, saveApps } from "./publish.ts";
 import {
   appsIn,
   askedOf,
+  type Basics,
   type BasicsBy,
+  pickedColors,
   basicsDir,
   basicsInWords,
   basicsWords,
@@ -1159,6 +1161,29 @@ function colorOf(v: unknown): string | null {
     : null;
 }
 
+/** The colors offered for words: the page's own first, then a few that go over anything. */
+function paletteOf({ measured, colors }: ReturnType<typeof readDna>): string[] {
+  const hex = (v: unknown) => {
+    const c = colorOf(v) ?? "";
+    const rgb = /^rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)\)$/.exec(c);
+    if (rgb)
+      return `#${rgb
+        .slice(1)
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("")}`;
+    return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+  };
+  const own = [
+    measured?.accent,
+    measured?.headingInk,
+    measured?.ink,
+    measured?.bg,
+    ...((colors as { backgrounds?: { color: string }[] } | null)?.backgrounds ?? []),
+  ].flatMap((c) => hex(c) ?? []);
+  const common = ["#ffffff", "#0a0c14", "#ffd84d", "#ff5a4f", "#2f7bff", "#35c56a"];
+  return [...new Set([...[...new Set(own)].slice(0, 4), ...common])];
+}
+
 /** What the film is made from so far, said to the person. */
 function madeFrom(dir: string): string[] {
   const own = footageIn(dir);
@@ -1215,6 +1240,7 @@ export async function askBasics(ctx: ToolContext, reference: string, understood:
       line: r.saved.line ?? (edit ? "Your words" : "Your film"),
       ground: colorOf(measured?.bg) ?? "#111111",
       ink: colorOf(measured?.headingInk) ?? colorOf(measured?.ink) ?? "#ffffff",
+      palette: paletteOf(readDna(dir)),
       ...(picture ? { picture } : {}),
       faces,
     }),
@@ -3090,8 +3116,12 @@ async function layCaptions(
               },
             ],
       ),
-      accent: captionAccent((dna.measured?.accent as { color?: string } | null | undefined)?.color),
+      accent: captionAccent(
+        pickedColors(ctx.workDir, reference)?.standout ?? colorOf(dna.measured?.accent),
+      ),
       style: t.chosen?.style ?? "plate",
+      colors: t.chosen?.colors ?? {},
+      palette: paletteOf(dna),
       faces: copyFaces(dirname(await ctx.publicDir()), out),
       ...(film ? { apps: appsOf(ctx.workDir, film) } : {}),
     }),
@@ -3188,6 +3218,32 @@ function captionsChanged(ctx: ToolContext, name: string): { src: string; sent: b
   );
 }
 
+/** The colors of the words that move the film was written with. */
+const colorsFile = (ctx: ToolContext, name: string) => join(paths(ctx, name).dir, "colors.json");
+
+/** The colors the person picked for them, when they aren't those: {} for none. */
+function colorsChanged(ctx: ToolContext, name: string) {
+  const film = current(ctx, name);
+  const ref = film && isCode(film.text) ? filmReference(film.text) : null;
+  if (!ref) return null;
+  const file = colorsFile(ctx, name);
+  const was = (existsSync(file) ? (whole(file) ?? {}) : {}) as Basics["colors"];
+  const now = pickedColors(ctx.workDir, ref) ?? {};
+  return now.words === was?.words && now.standout === was?.standout ? null : now;
+}
+
+/** Said to the agent when they changed them once the film was written. */
+function colorsSent(ctx: ToolContext, name: string) {
+  const colors = colorsChanged(ctx, name);
+  if (!colors) return null;
+  const source = join(paths(ctx, name).dir, "film.tsx");
+  const follows = existsSync(source) && /\bpicked\b/.test(readFileSync(source, "utf8"));
+  return {
+    colors,
+    next: `The person changed the colors of the large words that move. ${follows ? "render_stills puts them in by itself, where film.tsx takes them from picked: look at the frames after, for words that no longer read on what is behind them." : 'film.tsx doesn\'t take them yet: use picked from "cutside:brand" for those words (get_film_craft, "cutside:brand"), with write_film_code.'}`,
+  };
+}
+
 /** Where the person will publish it, when the draft wasn't made for it. */
 function appsChanged(ctx: ToolContext, name: string): string[] | null {
   const film = current(ctx, name);
@@ -3213,10 +3269,20 @@ function appsSent(ctx: ToolContext, name: string) {
 function besidesNotes(ctx: ToolContext, name: string) {
   const captions = captionsSent(ctx, name);
   const publish = appsSent(ctx, name);
-  if (!captions && !publish) return null;
+  const colors = colorsSent(ctx, name);
+  if (!captions && !publish && !colors) return null;
   return {
-    more: { ...(captions ? { captions } : {}), ...(publish ? { publish } : {}) },
-    next: [captions?.next, publish?.next, ...(captions ? [] : ["Then render_stills."])]
+    more: {
+      ...(captions ? { captions } : {}),
+      ...(publish ? { publish } : {}),
+      ...(colors ? { colors } : {}),
+    },
+    next: [
+      captions?.next,
+      publish?.next,
+      colors?.next,
+      ...(captions ? [] : ["Then render_stills."]),
+    ]
       .filter(Boolean)
       .join(" "),
   };
@@ -3261,10 +3327,12 @@ function captionsSent(ctx: ToolContext, name: string) {
       : { src };
   });
   const cut = videos.some((v) => "cut" in v);
+  const voice =
+    (JSON.parse(film.text) as Tracks).voice && voiceStays(text) ? ` ${VOICE_STAYS}` : "";
   if (cut)
     return {
       videos,
-      next: `The person sent the captions from their page, and what they cut out of the video itself: cut has each stretch, in seconds of the video whole, with the words that went. ${/<WithCuts\b/.test(text) ? "render_stills takes it out of the film by itself. Before that, read film.tsx for what is left talking about it: a large word, a drawing or a scene that goes with words that were cut goes too (talk.kept), and so does a scene with nothing left in it. What went with words that are back in the video comes back too." : `This film doesn't take cuts yet: play the video inside <WithCuts> and take every length from cutting() (get_film_craft, "Cuts"), then write_film_code.`}${drawn ? "" : " It shows no captions: write them in with <Captions>, unless they said they want none."} Cut nothing else. Then render_stills.`,
+      next: `The person sent the captions from their page, and what they cut out of the video itself: cut has each stretch, in seconds of the video whole, with the words that went. ${/<WithCuts\b/.test(text) ? "render_stills takes it out of the film by itself. Before that, read film.tsx for what is left talking about it: a large word, a drawing or a scene that goes with words that were cut goes too (talk.kept), and so does a scene with nothing left in it. What went with words that are back in the video comes back too." : `This film doesn't take cuts yet: play the video inside <WithCuts> and take every length from cutting() (get_film_craft, "Cuts"), then write_film_code.`}${drawn ? "" : " It shows no captions: write them in with <Captions>, unless they said they want none."} Cut nothing else.${voice} Then render_stills.`,
     };
   // A film made for cuts, and none are left: what went with them has to come back.
   const whole = /<WithCuts\b/.test(text)
@@ -3367,6 +3435,7 @@ function transcriptKept(ctx: ToolContext, reference: string, src: string) {
     by: kept.by,
     src,
     style: kept.style,
+    ...(kept.colors ? { colors: kept.colors } : {}),
     corrected: was.lines.flatMap((l, i) => {
       const now = say(kept.lines[i] ?? []);
       return say(l) === now ? [] : [{ was: say(l), now: now || "(no caption)" }];
@@ -3387,7 +3456,7 @@ function transcriptKept(ctx: ToolContext, reference: string, src: string) {
       text: say(l),
       words: l.map((w) => [w.text, w.from]),
     })),
-    next: `In a sketch or a film, <Captions of={captions["${src}"]} /> beside the video writes them in their style, in step with it (get_film_craft, "Captions"), and <Zoom> moves in on the phrases that matter when it is one still shot ("Moving in"). Times are in seconds of the video, whole.${cuts.length ? ' cut is what the person took out of the video itself, and lines is what is left: play the video inside <WithCuts> (get_film_craft, "Cuts"), and cut nothing else.' : ""} A film already written takes the corrections when you write it again with write_film_code.`,
+    next: `In a sketch or a film, <Captions of={captions["${src}"]} /> beside the video writes them in their style and colors, in step with it (get_film_craft, "Captions"), and <Zoom> moves in on the phrases that matter when it is one still shot ("Moving in"). Times are in seconds of the video, whole.${cuts.length ? ' cut is what the person took out of the video itself, and lines is what is left: play the video inside <WithCuts> (get_film_craft, "Cuts"), and cut nothing else.' : ""} A film already written takes the corrections when you write it again with write_film_code.`,
   };
 }
 
@@ -3522,8 +3591,9 @@ export async function writeCodeFilm(
   writeWhole(entry, source);
   // Taken before the film is compiled: captions sent meanwhile are still to come.
   const written = captionsNow(ctx, reference);
+  const colors = pickedColors(ctx.workDir, reference);
   await readySounds(ctx, dir);
-  const compiled = await compileFilm(entry, dir, reference);
+  const compiled = await compileFilm(entry, dir, reference, colors);
   if (!compiled.ok)
     return {
       error: `film.tsx was saved but doesn't compile: fix it with write_film_code. ${ONLY_EDITS}`,
@@ -3554,6 +3624,7 @@ export async function writeCodeFilm(
   const last = readPicks(ctx, name);
   const changed = picks && last ? picksChanged(last, picksOf(picks)) : [];
   writeWhole(captionsFile(ctx, name), JSON.stringify(written, null, 2) + "\n");
+  writeWhole(colorsFile(ctx, name), JSON.stringify(colors ?? {}) + "\n");
   if (picks)
     writeWhole(
       picksFile(ctx, name),
@@ -3580,6 +3651,7 @@ export async function writeCodeFilm(
     saved: true,
     source: entry,
     chosen,
+    ...(kept.voice && voiceStays(source) ? { voice: VOICE_STAYS } : {}),
     ...(missing.length
       ? {
           missing: `The person asked for ${missing.join(" and ")}, and the film doesn't have it yet. Add it before they see the draft, or tell them why it isn't there.`,
@@ -3593,6 +3665,13 @@ export async function writeCodeFilm(
     next: "Render the stills with render_stills: they play the film and measure it every few frames (words cut, lines on top of each other, ink on its ground, buttons, material that isn't the page's, faces the page doesn't use).",
   };
 }
+
+/** Whether a film that takes cuts leaves its narration out of them. */
+const voiceStays = (source: string) =>
+  /<WithCuts\b/.test(source) &&
+  !/export\s+(?:const|let|var)\s+voice\b|export\s*\{[^}]*\bvoice\b/.test(source);
+const VOICE_STAYS =
+  'The film has a voice and takes cuts, but the voice doesn\'t follow them: what the person cuts from the video would leave the voice behind, out of step. Export the cuts it goes by, export const voice = talk (get_film_craft, "Cuts").';
 
 const ONLY_EDITS =
   "For something small, send edits with only the pieces that change, not the whole code again.";
@@ -3763,6 +3842,7 @@ export async function renderStills(ctx: ToolContext, name: string, answers: Answ
     readStills(p.stills)?.hash === story.hash &&
     !captionsChanged(ctx, name).length &&
     !sourceChanged(ctx, name) &&
+    !colorsChanged(ctx, name) &&
     !appsChanged(ctx, name)
   )
     return {
@@ -3791,7 +3871,10 @@ export async function renderStills(ctx: ToolContext, name: string, answers: Answ
   if (
     ref &&
     isCode(story.text) &&
-    (loose || captionsChanged(ctx, name).length || sourceChanged(ctx, name)) &&
+    (loose ||
+      captionsChanged(ctx, name).length ||
+      colorsChanged(ctx, name) !== null ||
+      sourceChanged(ctx, name)) &&
     existsSync(source)
   ) {
     const again = await writeCodeFilm(
@@ -4455,6 +4538,10 @@ export function renderBlockers(ctx: ToolContext, name: string, approval = true):
     blockers.push("film.tsx changed since this film was rendered: render_stills first.");
   } else if (captionsChanged(ctx, name).length > 0) {
     blockers.push("The captions changed since this film was rendered: render_stills first.");
+  } else if (colorsChanged(ctx, name)) {
+    blockers.push(
+      "The colors of the words changed since this film was rendered: render_stills first.",
+    );
   } else if (appsChanged(ctx, name)) {
     blockers.push(
       "Where the film is published changed since this draft was rendered: render_stills first.",

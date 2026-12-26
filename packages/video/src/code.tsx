@@ -21,6 +21,7 @@ import * as kit from "./code-kit.js";
 import { measureCodeFrame, type Allowed, type CodeReport, type Mark } from "./code-inspect.js";
 import { LAYERS_LOG, layersOf } from "./code-layers.js";
 import { PART_LOG, showPart, type PartAsked } from "./code-parts.js";
+import { softAt, voiceCuts, type VoiceCuts } from "./cuts.js";
 import { INSPECT_LOG } from "./inspect.js";
 import { PublishedOn } from "./safe.js";
 import { Filmed } from "./zoom.js";
@@ -86,6 +87,8 @@ export type CodeFilm = {
   default: ComponentType;
   meta: { durationInFrames: number; fps?: number; width?: number; height?: number };
   beats?: CodeBeat[];
+  /** The cuts who narrates it follows: what the person takes out of the video leaves the voice too. */
+  voice?: VoiceCuts;
 };
 
 export type CodeProps = {
@@ -126,6 +129,13 @@ export function loadCodeFilm(code: string): Promise<CodeFilm> {
   return film;
 }
 
+/** Whether what a film exports as `voice` is the cuts of a video: it is anyone's code. */
+function followable(voice: unknown): boolean {
+  if (typeof voice !== "object" || voice === null) return false;
+  if ("by" in voice) return "from" in voice && Number.isInteger(voice.from) && followable(voice.by);
+  return "source" in voice && typeof voice.source === "function";
+}
+
 /** Why a film's exports can't be played, or null. */
 export function codeFilmProblem(film: Partial<CodeFilm>): string | null {
   if (typeof film.default !== "function")
@@ -133,6 +143,8 @@ export function codeFilmProblem(film: Partial<CodeFilm>): string | null {
   const m = film.meta;
   if (!m || !Number.isInteger(m.durationInFrames) || m.durationInFrames <= 0)
     return "film.tsx must export meta = { durationInFrames, fps, width, height }, durationInFrames a whole number of frames.";
+  if (film.voice !== undefined && !followable(film.voice))
+    return "film.tsx exports voice, which is the cuts the narration follows: what cutting() gives, or { by, from } when the video starts on a later frame.";
   return null;
 }
 
@@ -365,6 +377,18 @@ function Music({ src, under }: { src: string; under: boolean }): ReactElement {
   );
 }
 
+/** Who narrates it, without what the person cut when the film says whose cuts it follows. */
+function Voice({ src, cuts }: { src: string; cuts: VoiceCuts | undefined }): ReactElement {
+  const frame = useCurrentFrame();
+  const by = cuts && voiceCuts(cuts);
+  if (!by?.any) return <Audio src={staticFile(src)} />;
+  const source = by.source(frame);
+  if (source === null) return <></>;
+  // It starts further into the recording after each cut. Moved with <WithCuts>, a sequence that
+  // starts before the film, the renderer drops it without a word.
+  return <Audio src={staticFile(src)} trimBefore={source - frame} volume={softAt(by, frame)} />;
+}
+
 const NOWHERE: string[] = [];
 
 export function CodeComposition({
@@ -407,7 +431,7 @@ export function CodeComposition({
         </kit.Muted.Provider>
       </AbsoluteFill>
       {music && !inspect && <Music src={music} under={voice !== undefined} />}
-      {voice && !inspect && <Audio src={staticFile(voice)} />}
+      {voice && !inspect && <Voice src={voice} cuts={film.voice} />}
       {layers && allowed && <CodeLayers root={root} base={allowed.base} />}
       {part && allowed && <CodePart root={root} base={allowed.base} part={part} />}
       {inspect && allowed && (

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cutting, startsAt, wordOut, type VideoCuts } from "../src/index.js";
+import {
+  codeFilmProblem,
+  cutting,
+  softAt,
+  startsAt,
+  voiceCuts,
+  wordOut,
+  type VideoCuts,
+} from "../src/index.js";
 
 const of = (...out: [number, number][]): VideoCuts => ({ src: "talk.mp4", sound: null, out });
 
@@ -114,5 +122,42 @@ describe("a sound on a video with cuts", () => {
     // In a sequence that starts at 80, its frame 10 is 90 of the video.
     const at = now(70);
     expect((startsAt(at, 10, at.frame - 80) ?? 0) + 80 + at.shift).toBe(60);
+  });
+});
+
+describe("who narrates a video that was cut", () => {
+  it("skips the same frames, and goes quiet around each jump", () => {
+    const by = cutting(of([1, 2]), { durationInFrames: 300 });
+    expect(voiceCuts(by)).toBe(by);
+    expect([26, 27, 28, 29, 30, 31, 32, 33].map((f) => softAt(by, f))).toEqual([
+      1,
+      2 / 3,
+      1 / 3,
+      0,
+      0,
+      1 / 3,
+      2 / 3,
+      1,
+    ]);
+    expect(softAt(by, 0)).toBe(1);
+    // Cut at its end: what is said over what comes after starts softly too.
+    const end = cutting(of([8, 10]), { durationInFrames: 300 });
+    expect(end.source(240)).toBe(300);
+    expect(softAt(end, 240)).toBe(0);
+  });
+
+  it("starts skipping where the video starts", () => {
+    const by = voiceCuts({ by: cutting(of([1, 2]), { durationInFrames: 300 }), from: 60 });
+    expect([0, 59, 60, 89, 90].map((f) => by.source(f))).toEqual([0, 59, 60, 89, 120]);
+    expect(softAt(by, 60)).toBe(1);
+    expect(softAt(by, 90)).toBe(0);
+  });
+
+  it("is refused when it isn't the cuts of a video", () => {
+    const film = { default: () => null, meta: { durationInFrames: 30 } };
+    const by = cutting(of(), { durationInFrames: 30 });
+    expect(codeFilmProblem({ ...film, voice: by })).toBeNull();
+    expect(codeFilmProblem({ ...film, voice: { by, from: 10 } })).toBeNull();
+    expect(codeFilmProblem({ ...film, voice: "voice.wav" as never })).toContain("cutting()");
   });
 });

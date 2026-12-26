@@ -10,7 +10,7 @@ import { applyEdits, Edit } from "./edits.ts";
 import { Choice } from "./proposal.ts";
 import { seal, sealed } from "./seal.ts";
 import type { Material, Storyboard } from "./story.ts";
-import { MOST_BEATS } from "./basics.ts";
+import { MOST_BEATS, pickedColors } from "./basics.ts";
 import { DNA_AGAIN, readJson, writeWhole } from "./files.ts";
 
 const id = z
@@ -260,7 +260,7 @@ export async function checkSketches(
   for (const { w, beat, path } of all) {
     const entry = join(at, "src", `${w.id}.tsx`);
     writeWhole(entry, w.code);
-    const r = await compileFilm(entry, dir, reference);
+    const r = await compileFilm(entry, dir, reference, pickedColors(workDir, reference));
     if (!r.ok) {
       errors.push(
         ...r.errors.map((e) => ({

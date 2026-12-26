@@ -75,4 +75,5 @@ export {
   type VideoFacts,
 } from "./cutout.js";
 export { transcriptPage, type TranscriptPageInput } from "./transcript.js";
+export { captionColors, type CaptionColors } from "./colors.js";
 export { cutSound, soften, stretches, type Stretch } from "./cuts.js";

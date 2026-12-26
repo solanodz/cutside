@@ -195,3 +195,31 @@ export function Heard(props: OffthreadVideoProps): ReactElement {
     </>
   );
 }
+
+/** What a film exports as `voice`: the cuts who narrates it follows, and the frame they start on. */
+export type VoiceCuts = Cutting | { by: Cutting; from: number };
+
+/** The cuts a narration follows, counted from the first frame of the film. */
+export function voiceCuts(voice: VoiceCuts): Cutting {
+  if (!("by" in voice)) return voice;
+  const { by, from } = voice;
+  return {
+    ...by,
+    source: (frame) => {
+      if (frame < from) return frame;
+      const now = by.source(frame - from);
+      return now === null ? null : now + from;
+    },
+  };
+}
+
+/** Frames a sound takes to go, and to come back, where something was cut out of it. */
+const SOFT = 3;
+
+/** How loud a sound that skips what was cut is at a frame of the film, 0 to 1: no jump clicks. */
+export function softAt(by: Cutting, frame: number): number {
+  // Whether what plays at a frame doesn't follow from the one before it.
+  const jumps = (f: number) => f > 0 && by.source(f) !== (by.source(f - 1) ?? NaN) + 1;
+  for (let d = 0; d < SOFT; d++) if (jumps(frame - d) || jumps(frame + d + 1)) return d / SOFT;
+  return 1;
+}

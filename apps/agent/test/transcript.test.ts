@@ -160,6 +160,29 @@ describe("a transcript", () => {
     });
   });
 
+  it("has the colors the person picked, theirs until they change them", async () => {
+    const { ref, ctx } = setup();
+    await addTranscript(ctx, "acme", SRC, { words: say("Open an LLC today.") });
+    const send = (choice: object, by: "page" | "chat" = "chat") =>
+      saveTranscriptChoice(ref, { src: SRC, ...choice }, by);
+    const seen = () => captionsFor(ref, { font: "Inter", weight: 700, accent: null })[SRC];
+    expect(send({ style: "pop", colors: { text: "red" } })).toMatchObject({ ok: false });
+    send({ style: "pop", colors: { text: "#FF5500", behind: "#ffffff" } }, "page");
+    expect(chosenTranscript(ref, SRC)).toMatchObject({
+      by: "page",
+      colors: { text: "#ff5500", behind: "#ffffff" },
+    });
+    expect(seen()).toMatchObject({ ink: "#ff5500", ground: "#ffffff" });
+    // Another look, said in the chat: the colors stay.
+    send({ style: "plate" });
+    expect(seen()).toMatchObject({ style: "plate", ink: "#ff5500" });
+    // With nothing behind them, only the words have one.
+    send({ style: "plain" });
+    expect(seen()).toMatchObject({ ink: "#ff5500", ground: "#0a0c14" });
+    send({ style: "plate", colors: {} });
+    expect(seen()).toMatchObject({ ink: "#ffffff", ground: "#0a0c14", accent: "#ffd84d" });
+  });
+
   it("keeps what the person cut from the video apart from its captions", async () => {
     const { ref, ctx } = setup();
     const words = say("Open um an LLC today.");

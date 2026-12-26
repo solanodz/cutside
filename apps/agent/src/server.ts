@@ -775,7 +775,7 @@ export function createServer(ctx: ToolContext): McpServer {
     "choose_transcript",
     {
       description:
-        "Records the captions as the person wants them, when they say it in the chat: the look, every line if they corrected any, and what they want cut out of the video. Only with their answer: when they send it from the page, wait_for_choice returns it instead.",
+        "Records the captions as the person wants them, when they say it in the chat: the look, the colors they named, every line if they corrected any, and what they want cut out of the video. Only with their answer: when they send it from the page, wait_for_choice returns it instead.",
       inputSchema: {
         reference: extraction,
         choice: TranscriptChoice,
@@ -921,7 +921,7 @@ export function createServer(ctx: ToolContext): McpServer {
           .string()
           .optional()
           .describe(
-            "Who narrates the film, when the person asked for a voice: the recording's full path, theirs or one you made with your own tools. It plays from the first frame, as long as the film: time the film to it, and leave the silence where nothing is said in the recording. The music goes down under it.",
+            "Who narrates the film, when the person asked for a voice: the recording's full path, theirs or one you made with your own tools. It plays from the first frame, as long as the film: time the film to it, and leave the silence where nothing is said in the recording. The music goes down under it. When the film takes cuts, film.tsx exports the ones it follows: export const voice = talk.",
           ),
       },
     },

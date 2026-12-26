@@ -64,7 +64,7 @@ const reading: Tool[] = [
   {
     name: "add_transcript",
     takes: ["reference", "src", "words"],
-    does: "Takes in what is said in a video, and lays it out for you to correct the captions, pick their look and cut.",
+    does: "Takes in what is said in a video, and lays it out for you to correct the captions, pick their look and colors, and cut.",
     returns: "The page's address, and the lines as they will be read.",
   },
 ];

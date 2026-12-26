@@ -28,6 +28,7 @@ export default function Message() {
                   "Where you publish it: it gives the shape of the video, and keeps its words out of what each app covers. Pick several and the other shapes are made from the first one, once you approve it.",
                   "How long it is: any length from three seconds to ten minutes, or a range. The story has as many beats as it holds.",
                   "How it is heard: with no sound, with a voice that narrates it, or with your video's own. Music only if you have a track.",
+                  "What color the large words that move have, and what stands out among them: pick one or write your own. The captions have colors of their own, on their page.",
                   "Its language, who it is for, how it feels, what can't be left out, what the viewer should do, and what you don't want to see.",
                 ]}
               />

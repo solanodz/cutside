@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import type { Stretch } from "@repo/render";
+import { captionColors, type CaptionColors, type Stretch } from "@repo/render";
 import { soundFile, tidyCuts } from "./cuts.ts";
 import { seal, sealed } from "./seal.ts";
 import { writeWhole } from "./files.ts";
@@ -39,6 +39,8 @@ export type Transcript = {
 };
 type Chosen = {
   style: CaptionStyle;
+  /** The colors they picked: what they didn't follows by itself. */
+  colors?: CaptionColors;
   lines: Said[][];
   /** What they took out of the video, in seconds of it. */
   cuts?: Stretch[];
@@ -47,9 +49,25 @@ type Chosen = {
   seal?: string;
 };
 
+/** A color, as #ff5500. */
+export const Hex = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/i, "A color is written as #ff5500.")
+  .toLowerCase();
+
 export const TranscriptChoice = z.strictObject({
   src: z.string().describe("The video, as add_transcript was given it."),
   style: z.enum(CAPTION_STYLES).describe("How the captions look: the one the person picked."),
+  colors: z
+    .strictObject({
+      text: Hex.optional().describe("The words."),
+      word: Hex.optional().describe("The word being said."),
+      behind: Hex.optional().describe("The plate, or the outline when they are large."),
+    })
+    .optional()
+    .describe(
+      "The colors the person asked for, and only those: the others follow by themselves so it reads. It replaces the ones before; {} goes back to how they were; left out, theirs stay.",
+    ),
   lines: z
     .array(z.string().trim().max(300))
     .max(3000)
@@ -237,7 +255,7 @@ export function checkWords(words: Said[], long: number): Checked<{ words: Said[]
 
 const file = (dir: string) => join(dir, "transcripts", "transcripts.json");
 const statement = (t: Pick<Transcript, "src" | "at">, c: Omit<Chosen, "seal">) =>
-  `transcript:${t.src}:${t.at}:${JSON.stringify([c.style, c.at, c.lines.map((l) => l.map((w) => [w.text, w.from, w.to])), ...(c.cuts?.length ? [c.cuts] : [])])}`;
+  `transcript:${t.src}:${t.at}:${JSON.stringify([c.style, c.at, c.lines.map((l) => l.map((w) => [w.text, w.from, w.to])), ...(c.cuts?.length || c.colors ? [c.cuts ?? []] : []), ...(c.colors ? [c.colors] : [])])}`;
 
 export function transcriptsIn(dir: string): Transcript[] {
   if (!existsSync(file(dir))) return [];
@@ -288,7 +306,7 @@ export function saveTranscriptChoice(
       ok: false,
       errors: r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
     };
-  const { src, style, lines: texts, cuts: asked } = r.data;
+  const { src, style, colors: hues, lines: texts, cuts: asked } = r.data;
   const t = transcriptOf(dir, src);
   if (!t) return no("src", `There is no transcript of "${src}": add_transcript first.`);
   if (texts && texts.length !== t.lines.length)
@@ -307,8 +325,10 @@ export function saveTranscriptChoice(
   const said = t.lines.flat();
   if (cuts.length && said.every((w) => isOut(w, cuts)))
     return no("cuts", "That takes out all that is said: keep something of the video.");
+  const colors = hues ?? t.chosen?.colors;
   const c = {
     style,
+    ...(colors && Object.keys(colors).length ? { colors } : {}),
     lines,
     ...(cuts.length ? { cuts } : {}),
     at: new Date().toISOString(),
@@ -376,19 +396,30 @@ export function captionsFor(
   look: { font: string; weight: number; accent: string | null },
 ) {
   return Object.fromEntries(
-    transcriptsIn(dir).map((t) => [
-      t.src,
-      {
-        src: t.src,
-        style: t.chosen?.style ?? "plate",
-        timed: t.timed,
-        lines: (t.chosen?.lines ?? t.lines)
-          .filter((l) => l.length)
-          .map((l) => l.map(({ text, from, to }) => ({ text, from, to }))),
-        font: look.font,
-        weight: look.weight,
-        accent: captionAccent(look.accent),
-      },
-    ]),
+    transcriptsIn(dir).map((t) => {
+      const style = t.chosen?.style ?? "plate";
+      const picked = t.chosen?.colors ?? {};
+      const { text, word, behind } = captionColors(
+        // With nothing behind them, what they picked for it before is no longer seen.
+        style === "plain" ? { text: picked.text } : picked,
+        captionAccent(look.accent),
+      );
+      return [
+        t.src,
+        {
+          src: t.src,
+          style,
+          timed: t.timed,
+          lines: (t.chosen?.lines ?? t.lines)
+            .filter((l) => l.length)
+            .map((l) => l.map(({ text, from, to }) => ({ text, from, to }))),
+          font: look.font,
+          weight: look.weight,
+          accent: word,
+          ink: text,
+          ground: behind,
+        },
+      ];
+    }),
   );
 }

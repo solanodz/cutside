@@ -27,7 +27,7 @@ One TSX module, film.tsx (a sketch has the same shape, only shorter):
 \`\`\`tsx
 import { AbsoluteFill, useCurrentFrame, interpolate, Img, OffthreadVideo, Sequence } from "remotion";
 import { EXPO, MOVE, progress, mix, Rise, pop } from "cutside:kit";
-import { colors, type, asset, files, components } from "cutside:brand";
+import { colors, picked, type, asset, files, components } from "cutside:brand";
 
 export const meta = { durationInFrames: 750, fps: 30, width: 1920, height: 1080 };
 // The person's story, beat by beat, then the ending: the ids of their beats, in order.
@@ -58,6 +58,7 @@ Every frame is a pure function of \`useCurrentFrame()\`. Don't use timers, state
 
 The page you are making the film of:
 - \`colors\`: \`{ ground, ink, headingInk, accent, grounds[], inks[] }\`. Use \`grounds\` and \`inks\` exactly as the page pairs them: text on a ground takes the ink the page sets on it.
+- \`picked\`: \`{ words, standout }\`, the colors the person picked for the large words that move, and for what stands out among them; null for one they didn't pick. Every large word takes them, and never a color typed instead: \`color: picked.words ?? colors.headingInk\`, \`picked.standout ?? colors.accent\`. They can change them at any moment, and the film follows. When a word in their color doesn't read on what is behind it, change what is behind it, not the color. Captions have colors of their own.
 - \`type\`: \`{ heading, headingWeight, text }\`. These are the page's families, already loaded. Set every word in them.
 - \`radius\`: the page's corners.
 - \`components\`: each one's \`{ id, kind, text, png, html }\`. Its words are \`text\`. read_component gives its parts, its HTML file and its picture, to redraw it.
@@ -181,7 +182,7 @@ A video of someone talking is watched without sound more often than with it. Whe
 - \`top\` is where it sits, in pixels from the top; left out, low in the frame, and clear of what the apps cover when the person said where they publish it: leave it out then. Keep it off faces, and off the words of the film. \`size\` scales it (1 as it is).
 - \`without={[["taxes", 279, 322]]}\` leaves out a word the film shows large, from one frame of the Sequence to another: nobody reads the same word twice, and said again later it is written. A word alone, \`without={["taxes"]}\`, is left out wherever it is said.
 - \`hide={[[90, 140]]}\` leaves stretches without captions, in frames of the Sequence, when something on screen already says it.
-- Its words and its look are the person's: don't rewrite them, and don't draw captions of your own.
+- Its words, its look and its colors are the person's: don't rewrite them, and don't draw captions of your own.
 - Move with what is said: \`captions["…"].lines\` has when each word is said, so a word can land behind the person, or a drawing start, on its frame (seconds × fps, less \`trimBefore\`).
 
 ### Where it is published
@@ -250,6 +251,7 @@ export default function Film() {
 - Outside it, frames are the film's. \`talk.length\` is how long it lasts now, and \`talk.at(frame)\` where a frame of the video whole is now: the film's length, its beats and what comes after are taken from them, never typed. \`talk.kept(frame)\` says whether a frame is still there: ask it for a large word or a drawing that goes with a word, on the frame that word starts, so it goes when the word does.
 - \`trimBefore\` is the one you give the video, when it starts further in: \`cutting(cuts[SRC], { durationInFrames: 180, fps: 30, trimBefore: 60 })\`. In a Sequence of its own, \`<WithCuts>\` goes inside it, and the Sequence lasts \`talk.length\`.
 - \`without: [[300, 420]]\` takes out more, in the same frames: a scene of the video the person removed on the draft.
+- With a voice that narrates it (\`voice\` in write_film_code), export the cuts it goes by: \`export const voice = talk;\`. It then skips the same frames as the video; without it, the voice goes on as it was recorded and falls out of step. When the video starts on a later frame of the film, \`export const voice = { by: talk, from: 60 };\`.
 - A beat whose words were all cut has no frames left, and is left out by itself.
 - The jump at a cut is the person's: don't cover it with a flash or a transition. When it shows, \`<Zoom joins>\` changes the framing on it, so it looks meant: see Moving in. An arrival that a cut falls in the middle of would jump: move it to one side.
 - The cuts are theirs alone. Don't cut a pause or an "um" they left, and don't leave the video outside \`<WithCuts>\` because nothing is cut yet.
@@ -282,7 +284,7 @@ One person talking to one fixed camera looks still. \`<Zoom>\` moves in a little
 
 A film sounds where it moves. Put \`<Sound>\` on the few moments that carry it: a block landing, a sheet crossing, a figure settling, the last thing arriving. Six to twelve in a film, none on every word, each starting on the frame its motion does (a riser ends on its arrival, so it starts before). Keep volumes between 0.2 and 0.6.
 
-Music comes only from the person, who said before starting whether they have a track: give its path to write_film_code as \`music\`. When they asked for a voice that narrates it, its recording goes in as \`voice\`: it plays from the first frame, and the film is timed to it. Sketches have neither. The effects there are:
+Music comes only from the person, who said before starting whether they have a track: give its path to write_film_code as \`music\`. When they asked for a voice that narrates it, its recording goes in as \`voice\`: it plays from the first frame, and the film is timed to it. Over a video of theirs it follows what they cut: see Cuts. Sketches have neither. The effects there are:
 
 ${soundCatalog()
   .map((s) => `- \`${s.sound}\`: ${s.use}`)

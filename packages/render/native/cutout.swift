@@ -237,6 +237,8 @@ func look(_ frame: CVPixelBuffer, things: Bool) -> (found: [Found], people: Mask
   let near = bodies.count > 1 ? bodies.map { around($0, max(2, W / 90), average: true) } : []
   let solid = levels(0.4, 0.7)
   let edge = levels(0.08, 0.92)
+  // What stands out, with room around it for hair and soft edges.
+  let beside = bodies.isEmpty ? whole : around(around(whole, max(4, W / 60)), max(2, W / 120), average: true)
   for (i, body) in bodies.enumerated() {
     var mask = Mask(repeating: 0, count: N)
     for p in 0..<N {
@@ -247,6 +249,12 @@ func look(_ frame: CVPixelBuffer, things: Bool) -> (found: [Found], people: Mask
       // The finer mask leaves holes inside a body now and then. They are filled only where the
       // other two agree: one of them alone also fills the gap between an arm and a side.
       mask[p] = max(edge[Int(all[p])], min(solid[Int(body[p])], solid[Int(whole[p])]))
+    }
+    // The finer mask also takes a table or a laptop beside a hand for part of somebody, half sure.
+    // Away from what stands out, it needs the one of this person to say so too. Someone who doesn't
+    // stand out at all keeps the edges they have.
+    if shared(mask, whole) >= 0.3 {
+      for p in 0..<N { mask[p] = min(mask[p], max(beside[p], solid[Int(body[p])])) }
     }
     if let b = boxOf(mask), b.area > SPECK { found.append(Found(kind: "person", mask: mask, box: b.box)) }
   }

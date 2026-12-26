@@ -1,6 +1,7 @@
 // The start of a film: what the person needs from it, asked one question at a time, with the frame
 // it will have at the side taking the shape of what they answer. A question that hangs on another
 // comes only when it is needed, and there is a bar for each. At the end they read it all and start.
+import { colorsCss, colorsScript } from "./colors.js";
 import { liveCss, liveScript } from "./live.js";
 import { baseCss, esc } from "./page.js";
 import { areasFor } from "./publish.js";
@@ -27,6 +28,8 @@ export type BasicsPageInput = {
   line: string;
   ground: string;
   ink: string;
+  /** The colors offered for its words: any other can be written. */
+  palette: string[];
   /** A picture of their video, next to the page. */
   picture?: string;
   faces: boolean;
@@ -74,7 +77,7 @@ export function basicsPage(i: BasicsPageInput): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(name)}: before it starts</title>
 <style>${baseCss(faces)}
-  .tool main { max-width: none; margin: 0; padding: 0; } ${toolCss}${liveCss}${css}
+  .tool main { max-width: none; margin: 0; padding: 0; } ${toolCss}${liveCss}${colorsCss}${css}
 </style></head><body><div class="tool start">
   <div class="preview"></div>
   <main class="one"><div class="body"></div>
@@ -86,7 +89,7 @@ export function basicsPage(i: BasicsPageInput): string {
   </main></div>
 <script>(() => {
   const FILM = ${js(film)}, AREAS = ${js(areasFor(1080, 1920))};
-${liveScript}${stepsScript}${script}
+${liveScript}${stepsScript}${colorsScript}${script}
 })();</script>
 </body></html>`;
 }
@@ -116,7 +119,7 @@ const script = `
     const known = LANGS.includes(b.language);
     return { statement: b.statement, places: [...b.places], other: b.other ? b.other.name : "", otherShape: b.other ? b.other.shape : "9:16", fit: b.fit || "whole", edits: [...(b.edits || [])],
       length: len in LENGTHS ? len : "text", lengthText: len in LENGTHS ? "" : len, sound: b.sound, voice: b.voice || "any", music: b.music ? "yes" : "no",
-      language: known ? b.language : "text", languageText: known ? "" : b.language, audience: b.audience || "", tone: [...b.tone], must: b.must || "", ask: b.ask || "", avoid: b.avoid || "" };
+      language: known ? b.language : "text", languageText: known ? "" : b.language, audience: b.audience || "", tone: [...b.tone], must: b.must || "", ask: b.ask || "", avoid: b.avoid || "", words: (b.colors && b.colors.words) || "", standout: (b.colors && b.colors.standout) || "" };
   };
   let s = from(FILM.start), mine = Object.fromEntries(FILM.said.map((f) => [f, true]));
 
@@ -154,7 +157,8 @@ const script = `
   // ── The questions. One that hangs on another is asked only when it is needed.
   const steps = () => {
     const words = !edit || s.edits.includes("captions") || s.edits.includes("behind") || s.edits.includes("graphics") || s.sound === "voice";
-    return ["places", refits() && "fit", edit && "edits", "length", "sound", s.sound === "voice" && "voice", "music", words && "language", !edit && "audience", "tone", "must", "ask", "avoid", "made"].filter(Boolean);
+    const large = !edit || s.edits.includes("behind") || s.edits.includes("graphics");
+    return ["places", refits() && "fit", edit && "edits", "length", "sound", s.sound === "voice" && "voice", "music", words && "language", !edit && "audience", "tone", large && "colors", "must", "ask", "avoid", "made"].filter(Boolean);
   };
   /** The ones asked one by one: what they said in their request is only read at the end. */
   const asked = () => steps().filter((f) => !FILM.said.includes(f));
@@ -169,6 +173,7 @@ const script = `
     language: ["In what language?", "For everything that is read and heard.", "Language"],
     audience: ["Who is it for?", "It changes what is told first, and in which words. This is what was understood: correct it if it isn't right.", "For"],
     tone: ["How should it feel?", "It changes the pace and how everything moves. Two at most.", "Feels"],
+    colors: ["What color are the large words?", "The ones that move on screen. " + (edit ? "The captions have colors of their own, on their page." : "On auto, they go with what the film is made from."), "Words in color"],
     must: ["What can't be left out?", "A phrase, a figure, a moment. If there is nothing, go on.", "Can't be left out"],
     ask: ["What should the viewer do?", "It is the last thing they see. If it isn't needed, leave it empty.", "The viewer should"],
     avoid: ["What don't you want to see?", "A color, a word, a style. If there is nothing, go on.", "Not to be seen"],
@@ -188,7 +193,7 @@ const script = `
     sound: () => keys("sound", edit ? { own: SOUND.own, muted: SOUND.muted, voice: SOUND.voice } : { muted: SOUND.muted, voice: SOUND.voice }),
     voice: () => keys("voice", VOICE), music: () => keys("music", MUSIC),
     language: () => keys("language", Object.fromEntries(LANGS.map((l) => [l, l])), free("languageText", "Another one", "Another language", 40)),
-    audience: () => write("audience", "Anyone it suits", 140), tone: () => keys("tone", TONE),
+    audience: () => write("audience", "Anyone it suits", 140), tone: () => keys("tone", TONE), colors: () => '<div class="colors"></div>',
     must: () => write("must", edit ? "A moment, a phrase, a figure" : "A price, a phrase, the logo at the end", 300, true), ask: () => write("ask", "Nothing in particular", 120), avoid: () => write("avoid", "Colors, words, styles", 300, true),
     made: () => '<ul class="well">' + FILM.made.map((m) => "<li>" + esc(m) + "</li>").join("") + "</ul>",
   };
@@ -215,7 +220,7 @@ const script = `
   const VALUE = {
     places: () => some(places()) || "Not said", fit: () => FIT[s.fit].split(",")[0], edits: () => some(low(s.edits.map((e) => EDITS[e]))) || "Nothing yet", length: lengthSaid,
     sound: () => SOUND[s.sound], voice: () => VOICE[s.voice], music: () => MUSIC[s.music], language, audience: () => s.audience.trim() || "Not said",
-    tone: () => (s.tone.length ? list(low(s.tone.map((t) => TONE[t]))) : "Whatever suits it"), must: () => s.must.trim() || nothing, ask: () => s.ask.trim() || nothing, avoid: () => s.avoid.trim() || nothing, made: () => FILM.made.join(", "),
+    tone: () => (s.tone.length ? list(low(s.tone.map((t) => TONE[t]))) : "Whatever suits it"), colors: () => (s.words || s.standout ? [s.words, s.standout && s.standout + " to stand out"].filter(Boolean).join(", ") : "Whatever suits it"), must: () => s.must.trim() || nothing, ask: () => s.ask.trim() || nothing, avoid: () => s.avoid.trim() || nothing, made: () => FILM.made.join(", "),
   };
 
   // ── The frame, as they answer.
@@ -225,14 +230,17 @@ const script = `
     const x = (n) => (n / W) * 100 + "%", y = (n) => (n / H) * 100 + "%", size = (n) => "font-size:" + (n / W) * 100 + "cqw";
     const line = esc(FILM.line), long = FILM.line.length > 26 ? 0.74 : 1, big = (shape === "16:9" ? 170 : 140) * long;
     const right = Math.max(z.right, z.buttons ? z.buttons.width : 0) + 30, pill = (t, n) => '<div class="pill" style="bottom:' + y(z.bottom + 30) + ";" + size(n) + '">' + esc(t) + "</div>";
+    // One word of the line shows what stands out.
+    const last = FILM.line.trim().split(/\\s+/), end = last.pop(), shown = s.standout ? esc(last.join(" ")) + (last.length ? " " : "") + '<span style="color:' + s.standout + '">' + esc(end) + "</span>" : line;
+    const on = (c) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#111" : "#fff"; };
     let inner = "";
     if (FILM.picture) {
       inner = '<img src="' + esc(FILM.picture) + '" alt="">';
-      if (s.edits.includes("behind")) inner += '<div class="line-shown back" style="left:' + x(z.left) + ";right:" + x(z.right) + ";text-align:center;top:" + y(z.top + 40) + ";color:#fff;" + size(big) + '">' + line + "</div>";
+      if (s.edits.includes("behind")) inner += '<div class="line-shown back" style="left:' + x(z.left) + ";right:" + x(z.right) + ";text-align:center;top:" + y(z.top + 40) + ";color:" + (s.words || "#fff") + (s.words ? ";mix-blend-mode:normal;" : ";") + size(big) + '">' + shown + "</div>";
       if (s.edits.includes("captions")) inner += pill("The captions go here", shape === "16:9" ? 46 : 50);
     } else {
-      inner = '<div class="line-shown" style="left:' + x(z.left + 30) + ";right:" + x(right) + ";" + (area ? "top:" + y(z.top + 60) : "top:50%;translate:0 -50%") + ";color:" + esc(FILM.ink) + ";" + size(big) + '">' + line + "</div>";
-      if (s.ask.trim()) inner += '<div class="pill" style="left:' + x(z.left + 30) + ";translate:0 0;max-width:" + x(W - z.left - 30 - right) + ";background:" + esc(FILM.ink) + ";color:" + esc(FILM.ground) + ";bottom:" + y(z.bottom + 40) + ";" + size(shape === "16:9" ? 44 : 48) + '">' + esc(s.ask.trim()) + "</div>";
+      inner = '<div class="line-shown" style="left:' + x(z.left + 30) + ";right:" + x(right) + ";" + (area ? "top:" + y(z.top + 60) : "top:50%;translate:0 -50%") + ";color:" + (s.words || esc(FILM.ink)) + ";" + size(big) + '">' + shown + "</div>";
+      if (s.ask.trim()) inner += '<div class="pill" style="left:' + x(z.left + 30) + ";translate:0 0;max-width:" + x(W - z.left - 30 - right) + ";background:" + (s.standout || esc(FILM.ink)) + ";color:" + (s.standout ? on(s.standout) : esc(FILM.ground)) + ";bottom:" + y(z.bottom + 40) + ";" + size(shape === "16:9" ? 44 : 48) + '">' + esc(s.ask.trim()) + "</div>";
     }
     if (area) {
       const edge = W - area.right, low = H - area.bottom, b = area.buttons, step = b && b.from < low ? "V" + b.from + "H" + (W - b.width) : "";
@@ -261,6 +269,7 @@ const script = `
     open = f; back = fromEnd === true;
     const end = f === "end";
     $(".body").innerHTML = (back ? "" : '<div class="bars" role="img"></div>') + '<h1 class="comes" tabindex="-1">' + esc(Q[f][0]) + '</h1><p class="why comes">' + esc(Q[f][1]) + '</p><div class="comes">' + (end ? write("statement", "What is made", 300, true) + '<div class="rows">' + steps().map(row).join("") + "</div>" : CONTROL[f]() + (NOTE[f] ? '<div class="more" data-n="' + f + '" aria-live="polite"></div>' : "")) + "</div>";
+    if (f === "colors") picker($(".colors"), { palette: FILM.palette, parts: () => [["words", "The words"], ["standout", "What stands out"]], get: (k) => s[k], set: (k, c) => { s[k] = c; mine.colors = true; changed(); } });
     $(".body").scrollTop = 0;
     const all = asked();
     $(".prev").hidden = back || (end ? !all.length : f === all[0]); $(".skip").hidden = back || end;
@@ -275,7 +284,7 @@ const script = `
     const v = span(), t = (f) => (s[f].trim() ? { [f]: s[f].trim() } : {});
     return {
       statement: s.statement.trim(), places: s.places, ...(s.other.trim() ? { other: { name: s.other.trim(), shape: s.otherShape } } : {}), ...(refits() ? { fit: s.fit } : {}), ...(edit ? { edits: s.edits } : {}),
-      length: s.length === "own" || !v || lengthWrong() ? (edit ? "own" : "auto") : v[1] ? v : v[0], sound: s.sound, ...(s.sound === "voice" ? { voice: s.voice } : {}), music: s.music === "yes", language: language(), ...t("audience"), tone: s.tone, ...t("must"), ...t("ask"), ...t("avoid"),
+      length: s.length === "own" || !v || lengthWrong() ? (edit ? "own" : "auto") : v[1] ? v : v[0], sound: s.sound, ...(s.sound === "voice" ? { voice: s.voice } : {}), music: s.music === "yes", language: language(), ...t("audience"), tone: s.tone, ...(s.words || s.standout ? { colors: { ...t("words"), ...t("standout") } } : {}), ...t("must"), ...t("ask"), ...t("avoid"),
     };
   };
   const inWords = () => [s.statement.trim(), ...steps().filter((f) => f !== "made").map((f) => Q[f][2] + ": " + VALUE[f]() + ".")].join("\\n");

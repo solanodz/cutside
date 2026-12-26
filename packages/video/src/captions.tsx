@@ -14,7 +14,11 @@ export type CaptionLines = {
   lines: CaptionWord[][];
   font: string;
   weight: number;
+  /** The word being said. */
   accent: string;
+  /** The words, and what is behind them: the plate, or the outline. White on dark when left out. */
+  ink?: string;
+  ground?: string;
 };
 
 /** Seconds a line stays after its last word, when the next one leaves it room. */
@@ -131,20 +135,22 @@ export function Captions({
     });
   const lit =
     of.timed === "word" ? line.findLast((w) => w.from <= now && now < w.to + 0.15) : undefined;
+  const ground = of.ground ?? "#0a0c14";
+  const seen = (part: number) => `color-mix(in srgb, ${ground} ${String(part)}%, transparent)`;
   const look: Record<CaptionLines["style"], CSSProperties> = {
     plate: {
       padding: "0.34em 0.62em 0.4em",
       borderRadius: "0.46em",
-      background: "rgb(10 12 20 / 0.84)",
+      background: seen(84),
       transform: `scale(${String(0.95 + 0.05 * arrive(first.from))})`,
     },
     pop: {
       textTransform: "uppercase",
-      WebkitTextStroke: "0.16em #0a0c14",
+      WebkitTextStroke: `0.16em ${ground}`,
       paintOrder: "stroke fill",
       letterSpacing: "0.005em",
     },
-    plain: { textShadow: "0 0.04em 0.1em rgb(0 0 0 / 0.75), 0 0 0.7em rgb(0 0 0 / 0.7)" },
+    plain: { textShadow: `0 0.04em 0.1em ${seen(75)}, 0 0 0.7em ${seen(70)}` },
   };
   return (
     <div
@@ -165,7 +171,7 @@ export function Captions({
           fontWeight: of.weight,
           fontSize: px,
           lineHeight: 1.18,
-          color: "#ffffff",
+          color: of.ink ?? "#ffffff",
           textAlign: "center",
           textWrap: "balance",
           ...look[of.style],
