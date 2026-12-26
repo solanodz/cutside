@@ -4,6 +4,7 @@
 import { captionsPlace } from "@repo/video";
 import { safeAreaFor } from "@repo/tokens";
 import { choiceCss, CROSS, stepsCss, stepsHtml } from "./choice.js";
+import { captionColors, colorsCss, colorsScript, type CaptionColors } from "./colors.js";
 import { stretches, type Stretch } from "./cuts.js";
 import { baseCss, esc } from "./page.js";
 import { toolCss } from "./tool-css.js";
@@ -34,6 +35,9 @@ export type TranscriptPageInput = {
   /** The page's own accent, readable on the captions' plate. */
   accent: string;
   style: string;
+  /** The colors they picked, and the ones offered: any other can be written. */
+  colors?: CaptionColors;
+  palette?: string[];
   faces: boolean;
   /** Where the film it was opened from is published: the captions show where they go on it. */
   apps?: string[];
@@ -49,9 +53,9 @@ function placeCss(i: TranscriptPageInput): string {
 }
 
 const STYLES = [
-  { id: "plate", name: "Plate", says: "On a dark plate" },
+  { id: "plate", name: "Plate", says: "On a plate" },
   { id: "pop", name: "Pop", says: "Large, word by word" },
-  { id: "plain", name: "Plain", says: "White, nothing else" },
+  { id: "plain", name: "Plain", says: "Only the words" },
 ];
 /** Under this, the transcriber was guessing. */
 const UNSURE = 0.6;
@@ -146,7 +150,7 @@ export function transcriptPage(i: TranscriptPageInput): string {
 <title>${esc(i.name)}: captions</title>
 <style>
   ${baseCss(i.faces)}
-  .tool main { max-width: none; } ${toolCss}${stepsCss}${choiceCss}${liveCss}
+  .tool main { max-width: none; } ${toolCss}${stepsCss}${choiceCss}${liveCss}${colorsCss}
   .bar .steps + .back { margin-left: 4px; } .others { padding: 0 4px 16px; font-size: 13px; color: var(--muted); } .others a { color: var(--text); }
   .question { padding-bottom: 16px; }
   .both { display: grid; grid-template-columns: minmax(0, ${i.height > i.width ? "300px" : "1fr"}) minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -154,11 +158,11 @@ export function transcriptPage(i: TranscriptPageInput): string {
   .screen { width: min(100%, calc((100dvh - 80px) * ${(i.width / i.height).toFixed(4)})); min-width: 160px; margin: 0 auto; position: relative; overflow: hidden; border-radius: 14px; background: #000; container-type: inline-size; aspect-ratio: ${String(i.width)} / ${String(i.height)}; }
   .screen video { display: block; width: 100%; height: 100%; }
   .over { position: absolute; ${placeCss(i)} text-align: center; pointer-events: none; font-size: ${i.height > i.width ? "5.6cqw" : `${((5.6 * i.height) / i.width).toFixed(2)}cqw`}; }
-  .cap { display: inline-block; font-family: var(--sans); font-weight: 700; line-height: 1.18; color: #fff; text-wrap: balance; } .cap:empty { display: none; }
-  .cap.plate { padding: 0.34em 0.62em 0.4em; border-radius: 0.46em; background: rgb(10 12 20 / 0.84); }
-  .cap.pop { font-size: 1.3em; text-transform: uppercase; -webkit-text-stroke: 0.16em #0a0c14; paint-order: stroke fill; }
-  .cap.plain { text-shadow: 0 0.04em 0.1em rgb(0 0 0 / 0.75), 0 0 0.7em rgb(0 0 0 / 0.7); }
-  .cap:not(.plain) .lit { color: ${esc(i.accent)}; } .cap .later { opacity: 0; }
+  .cap { display: inline-block; font-family: var(--sans); font-weight: 700; line-height: 1.18; color: var(--ink); text-wrap: balance; } .cap:empty { display: none; }
+  .cap.plate { padding: 0.34em 0.62em 0.4em; border-radius: 0.46em; background: color-mix(in srgb, var(--behind) 84%, transparent); }
+  .cap.pop { font-size: 1.3em; text-transform: uppercase; -webkit-text-stroke: 0.16em var(--behind); paint-order: stroke fill; }
+  .cap.plain { text-shadow: 0 0.04em 0.1em color-mix(in srgb, var(--behind) 75%, transparent), 0 0 0.7em color-mix(in srgb, var(--behind) 70%, transparent); }
+  .cap:not(.plain) .lit { color: var(--lit); } .cap .later { opacity: 0; }
 
   /* What is written, or what is said: two things to change, never mixed. */
   .switch { display: inline-flex; gap: 2px; margin: 0 4px 12px; padding: 3px; border-radius: 9px; background: var(--well); } .tool .switch button { min-height: 32px; padding: 0 14px; border-radius: 7px; color: var(--muted); } .tool .switch button[aria-selected="true"] { background: var(--key); color: var(--text); } .switch span { margin-left: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -183,6 +187,7 @@ export function transcriptPage(i: TranscriptPageInput): string {
 
   /* The side: how they look while they are read, and what is gone while it is cut. */
   .tool fieldset { margin: 0; min-width: 0; border: 0; display: grid; gap: 6px; } fieldset h2 { padding: 2px 2px 4px; font: 500 14px/1.4 var(--sans); letter-spacing: 0; }
+  fieldset .hue { padding-top: 10px; }
   .look { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px; border-radius: 9px; background: var(--well); cursor: pointer; transition: box-shadow 140ms var(--out), background-color 140ms ease; }
   .look:has(input:checked) { background: #1b2130; box-shadow: 0 0 0 2px var(--pick); } .look:has(input:focus-visible) { outline: 2px solid #6ea2ff; outline-offset: 3px; }
   .look input { position: absolute; opacity: 0; } .look b { display: block; font-weight: 500; font-size: 14px; line-height: 1.35; } .look i { font-style: normal; font-size: 13px; line-height: 1.35; color: var(--muted); }
@@ -210,14 +215,15 @@ export function transcriptPage(i: TranscriptPageInput): string {
     </div>
   </div></main>
   <aside class="notes" aria-label="Your captions"><div class="stack">
-    <fieldset class="card" aria-label="How they look"><h2>How they look</h2>${styles}</fieldset>
+    <fieldset class="card" aria-label="How they look"><h2>How they look</h2>${styles}<h2 class="hue">Their colors</h2><div class="colors"></div></fieldset>
     <div class="card blank"><b>Nothing is cut</b>What you strike is listed here, and you can put it back.</div><ol class="mine" aria-label="Cut from the video"></ol>
     </div><div class="foot card"><div class="head"><span class="face" aria-hidden="true">${"<i></i>".repeat(9)}</span><p class="who"><b>Your agent</b> <span class="doing">is waiting for you</span></p></div><p class="said" role="status"></p>
       <div class="copy" hidden><textarea readonly aria-label="Your captions, to paste in the chat"></textarea><button type="button" class="key">Copy</button></div>
       <div class="feet"><p class="sum" aria-live="polite"></p><button class="key main send">Send</button></div></div></aside>
   </div></form>
 <script>
-(() => {${liveScript}
+(() => {${liveScript}${colorsScript}
+  const ACCENT = ${JSON.stringify(i.accent)}, colorsOf = ${captionColors.toString()};
   const SRC = ${JSON.stringify(i.src).replaceAll("<", "\\u003c")}, TIMED = ${JSON.stringify(i.timed)};
   const LINES = ${JSON.stringify(i.lines.map((l) => l.map(({ text, from, to }) => ({ text, from, to })))).replaceAll("<", "\\u003c")};
   const LONG = ${String(i.seconds)}, CUTS = ${JSON.stringify(i.cuts ?? [])}, IDEAS = ${JSON.stringify(i.proposals ?? [])}, VERSION = ${JSON.stringify(i.version)};
@@ -233,6 +239,10 @@ export function transcriptPage(i: TranscriptPageInput): string {
   const words = (t) => t.split(/\\s+/).filter(Boolean);
   const WORDS = LINES.flat(), START = []; LINES.reduce((n, l, k) => { START[k] = n; return n + l.length; }, 0);
   const style = () => form.elements.style.value;
+  // Only those they picked: the others follow.
+  let colors = ${JSON.stringify(i.colors ?? {}).replaceAll("<", "\\u003c")};
+  const huesNow = () => JSON.stringify(["text", "word", "behind"].map((k) => colors[k] || ""));
+  const hue = () => { const c = colorsOf(style() === "plain" ? { text: colors.text } : colors, ACCENT); for (const [k, v] of [["--ink", c.text], ["--lit", c.word], ["--behind", c.behind]]) tool.style.setProperty(k, v); return c; };
 
   // ── What is cut: words and pauses, by their place ──
   const inside = (t, list) => list.some(([a, b]) => t >= a && t < b);
@@ -247,12 +257,13 @@ export function transcriptPage(i: TranscriptPageInput): string {
 
   // What isn't sent yet stays through a reload, and through a new draft.
   const key = "cutside-captions-" + SRC;
-  let base = { lines: fields.map((f) => f.value), cut: cutNow(), style: style(), out: CUTS };
+  let base = { lines: fields.map((f) => f.value), cut: cutNow(), style: style(), hues: huesNow(), out: CUTS };
   const save = () => {
     const kept = { v: VERSION };
     fields.forEach((f, k) => { if (f.value !== base.lines[k]) (kept.lines ||= {})[k] = f.value; });
     if (cutNow() !== base.cut) kept.cut = cutNow();
     if (style() !== base.style) kept.style = style();
+    if (huesNow() !== base.hues) kept.colors = colors;
     try { if (Object.keys(kept).length > 1) sessionStorage.setItem(key, JSON.stringify(kept)); else sessionStorage.removeItem(key); } catch {}
   };
   try {
@@ -262,6 +273,7 @@ export function transcriptPage(i: TranscriptPageInput): string {
       for (const [k, t] of Object.entries(kept.lines || {})) if (fields[k]) fields[k].value = t;
       if (kept.cut) { const [g, h] = JSON.parse(kept.cut); gone = new Set(g); hush = new Set(h); }
       if (kept.style) form.elements.style.value = kept.style;
+      if (kept.colors) colors = kept.colors;
     }
   } catch {}
 
@@ -420,11 +432,11 @@ export function transcriptPage(i: TranscriptPageInput): string {
   };
   tabs.forEach((t, j) => { t.onclick = () => view(j === 1); t.onkeydown = (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { view(j === 0); tabs[1 - j].focus(); } }; });
 
-  form.addEventListener("change", (e) => { if (e.target.name === "style") tell(); paint(); save(); });
+  form.addEventListener("change", (e) => { if (e.target.name === "style") { tell(); hues.paint(); hue(); } paint(); save(); });
   if (parent !== window) addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) parent.postMessage("cutside:close", location.origin); });
   const agent = follow({
     tool, send, said, doing: form.querySelector(".doing"), label: () => "Send",
-    dirty: () => !agent.isSent && (cutNow() !== base.cut || style() !== base.style || fields.some((f, k) => f.value !== base.lines[k])),
+    dirty: () => !agent.isSent && (cutNow() !== base.cut || style() !== base.style || huesNow() !== base.hues || fields.some((f, k) => f.value !== base.lines[k])),
     offer: (go) => {
       if (form.querySelector(".fresh")) return;
       const card = document.createElement("div"), b = document.createElement("button"), t = document.createElement("b"), p = document.createElement("p");
@@ -435,14 +447,14 @@ export function transcriptPage(i: TranscriptPageInput): string {
   const offer = (body) => {
     form.querySelector(".doing").textContent = "can't be reached";
     copy.hidden = false; const box = copy.querySelector("textarea");
-    box.value = "Captions of " + body.src + ", style " + body.style + ":\\n" + body.lines.map((l, k) => (k + 1) + ". " + (l || "(no caption, keep the video)")).join("\\n") + "\\n\\nCut from the video, in seconds: " + (body.cuts.map(([a, b]) => a.toFixed(2) + " to " + b.toFixed(2)).join(", ") || "nothing");
+    box.value = "Captions of " + body.src + ", style " + body.style + Object.entries(body.colors).map(([k, c]) => ", " + ({ text: "words", word: "word being said", behind: "behind them" })[k] + " " + c).join("") + ":\\n" + body.lines.map((l, k) => (k + 1) + ". " + (l || "(no caption, keep the video)")).join("\\n") + "\\n\\nCut from the video, in seconds: " + (body.cuts.map(([a, b]) => a.toFixed(2) + " to " + b.toFixed(2)).join(", ") || "nothing");
     copy.querySelector("button").onclick = async () => { box.select(); try { await navigator.clipboard.writeText(box.value); say("Copied. Paste it to your agent in the chat."); } catch { say("Select the text and copy it."); } };
     say("This page can't reach your agent now. Copy this and paste it in the chat.");
   };
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); video.pause();
-    const body = { src: SRC, style: style(), lines: fields.map((f) => words(f.value).join(" ")), cuts: outs.map(([a, b]) => [Math.max(0, a), b]) };
-    const sent = { lines: fields.map((f) => f.value), cut: cutNow(), style: style(), out: outs };
+    const body = { src: SRC, style: style(), colors, lines: fields.map((f) => words(f.value).join(" ")), cuts: outs.map(([a, b]) => [Math.max(0, a), b]) };
+    const sent = { lines: fields.map((f) => f.value), cut: cutNow(), style: style(), hues: huesNow(), out: outs };
     if (!location.protocol.startsWith("http")) return offer(body);
     agent.sending(); say("");
     try {
@@ -451,7 +463,14 @@ export function transcriptPage(i: TranscriptPageInput): string {
       else say(answer && answer.errors ? answer.errors.map((x) => x.message).join(" ") : "Your agent didn't take it. Try again.", true);
     } catch { offer(body); } finally { if (!agent.isSent) { send.textContent = "Send"; send.disabled = false; } }
   });
-  cutChanged();
+  const hues = picker(form.querySelector(".colors"), {
+    palette: ${JSON.stringify(i.palette ?? ["#ffffff", "#0a0c14"]).replaceAll("<", "\\u003c")},
+    parts: () => { const look = style(); return [["text", "Words"], ...(look === "plain" ? [] : [...(TIMED === "word" ? [["word", "Being said"]] : []), ["behind", look === "pop" ? "Outline" : "Plate"]])]; },
+    get: (k) => colors[k] || "",
+    set: (k, c) => { colors = { ...colors }; if (c) colors[k] = c; else delete colors[k]; hue(); tell(); save(); },
+    warn: () => (hue().clear ? "" : "The words are hard to read on that color."),
+  });
+  hue(); cutChanged();
 })();
 </script>
 </body></html>`;

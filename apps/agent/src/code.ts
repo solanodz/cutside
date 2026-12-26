@@ -68,8 +68,11 @@ export function assetsOf(dir: string): Record<string, string[]> {
   return out;
 }
 
+/** The colors the person picked for the words that move. */
+type Picked = { words?: string | undefined; standout?: string | undefined };
+
 /** "cutside:brand": the page's colors, faces (loaded before the first frame) and files. */
-export function brandModule(dir: string, reference: string): string {
+export function brandModule(dir: string, reference: string, picked: Picked = {}): string {
   const dna = readDna(dir);
   const m = dna.measured ?? {};
   const fonts = dna.fonts ?? [];
@@ -108,6 +111,8 @@ export function brandModule(dir: string, reference: string): string {
   };
   return `import { continueRender, delayRender, staticFile } from "remotion";
 export const brand = ${JSON.stringify(brand, null, 2)};
+/** The colors the person picked for the large words that move; null for one they didn't. */
+export const picked = ${JSON.stringify({ words: picked.words ?? null, standout: picked.standout ?? null })};
 export const { reference, colors, type, radius, fonts, components, files } = brand;
 /** A file of the page's extraction, such as "videos/abc.webm" or "components/card-ax6.png". */
 export const asset = (path) => staticFile("films/" + reference + "/" + String(path).replace(/^\\/+/, ""));
@@ -119,7 +124,7 @@ export const layers = Object.fromEntries(
   ]),
 );
 /** What is said in the videos with a transcript, by their file: what <Captions> takes. */
-export const captions = ${JSON.stringify(captionsFor(dir, { font: brand.type.heading, weight: brand.type.headingWeight, accent: brand.colors.accent }))};
+export const captions = ${JSON.stringify(captionsFor(dir, { font: brand.type.heading, weight: brand.type.headingWeight, accent: picked.standout ?? brand.colors.accent }))};
 /** What the person cut from those videos, by their file: what cutting() takes. */
 export const cuts = Object.fromEntries(
   ${JSON.stringify(cutsFor(dir))}.map((c) => [
@@ -211,6 +216,7 @@ export async function compileFilm(
   entry: string,
   dir: string,
   reference: string,
+  picked?: Picked,
 ): Promise<CompileResult> {
   const drifts = driftIn(readFileSync(entry, "utf8"));
   if (drifts.length) return { ok: false, errors: drifts };
@@ -233,7 +239,7 @@ export default film.default;`,
       jsx: "automatic",
       jsxImportSource: "react",
       logLevel: "silent",
-      plugins: [hostPlugin(brandModule(dir, reference), entry)],
+      plugins: [hostPlugin(brandModule(dir, reference, picked), entry)],
     });
     const out = r.outputFiles[0];
     if (!out) return { ok: false, errors: [{ at: "film.tsx", message: "Nothing was compiled." }] };

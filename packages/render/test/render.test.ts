@@ -395,6 +395,7 @@ describe("the page before a film", () => {
       line: "Boats",
       ground: "#fff",
       ink: "#000",
+      palette: ["#ffffff"],
       faces: false,
       ...over,
     });

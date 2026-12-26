@@ -896,6 +896,53 @@ describe("a film written as code", () => {
     expect(saved()).toMatch(/voice-[0-9a-f]{16}\.wav/);
   });
 
+  it("says when the voice would not follow what the person cuts", async () => {
+    const { ctx, workDir, ref } = setup();
+    await picked(workDir, ref);
+    ctx.publicDir = () => Promise.resolve(join(workDir, "public"));
+    const voice = join(workDir, "voice.wav");
+    writeFileSync(voice, "someone speaks");
+    const cuts = `${FILM}\n// Plays inside <WithCuts by={talk}>.\n`;
+    const write = (code: string, tracks = {}) =>
+      writeCodeFilm(ctx, "acme-film", "acme", code, tracks);
+    expect(await write(cuts)).not.toHaveProperty("voice");
+    expect(await write(cuts, { voice })).toMatchObject({
+      saved: true,
+      voice: expect.stringContaining("export const voice") as string,
+    });
+    expect(await write(`${cuts}export const voice = 1;\n`, { voice })).not.toHaveProperty("voice");
+  });
+
+  it("takes the colors the person picked for its words, and knows when they change", async () => {
+    const { ctx, workDir, ref } = setup();
+    await picked(workDir, ref);
+    ctx.publicDir = () => Promise.resolve(join(workDir, "public"));
+    await askBasics(ctx, "acme", { statement: "A film of what they asked.", language: "English" });
+    chooseBasics(ctx, "acme", { colors: { words: "#FF5500" } });
+    await picked(workDir, ref);
+    const code = `import { picked } from "cutside:brand";\n${FILM}\nexport const ink = picked.words;\n`;
+    expect(await writeCodeFilm(ctx, "acme-film", "acme", code)).toMatchObject({ saved: true });
+    const compiled = () => {
+      const { code: file } = JSON.parse(
+        readFileSync(paths(ctx, "acme-film").storyboard, "utf8"),
+      ) as { code: string };
+      return readFileSync(join(paths(ctx, "acme-film").dir, file), "utf8");
+    };
+    expect(compiled()).toContain("#ff5500");
+    // Another color makes nothing again but the film.
+    expect(chooseBasics(ctx, "acme", { colors: { standout: "#00aa55" } })).toMatchObject({
+      chosen: true,
+      basics: { colors: { standout: "#00aa55" } },
+    });
+    expect(await waitForNotes(ctx, "acme-film", { within: 0 })).toMatchObject({
+      colors: { colors: { standout: "#00aa55" } },
+      next: expect.stringContaining("render_stills puts them in by itself") as string,
+    });
+    await writeCodeFilm(ctx, "acme-film", "acme", code);
+    expect(compiled()).toContain("#00aa55");
+    expect(await waitForNotes(ctx, "acme-film", { within: 0 })).not.toHaveProperty("colors");
+  });
+
   it("leads back to the steps the person answered, each as they sent it", async () => {
     const { ctx, workDir, ref } = setup();
     const steps = (kind: string, name: string) => stepsOf(ctx, kind, name).map((s) => s.step);
