@@ -1,5 +1,4 @@
 // The MCP server: the tools an agent writes videos with. The CLI (src/cli.ts) runs it.
-import { readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { AngleChoice, Angles } from "./angles.ts";
 import { ANNOTATIONS } from "./annotations.ts";
@@ -659,22 +658,12 @@ export function createServer(ctx: ToolContext): McpServer {
     "get_ideas",
     {
       description:
-        "Older way, films as JSON scenes: only for a film already made with write_film. A new film goes through get_film_craft, propose_sketches and write_film_code. Structures to build a film around and moves to tell it, each with when it serves, what of the page it needs and the fields that write it. Read it before proposing. Give ids (up to 4) to see their pictures: stills of each move, from our own landing.",
+        "Older way, films as JSON scenes: only for a film already made with write_film. A new film goes through get_film_craft, propose_sketches and write_film_code. Structures to build a film around and moves to tell it, each with when it serves, what of the page it needs and the fields that write it. Read it before proposing. Give ids (up to 4) to read only those.",
       inputSchema: {
-        ids: z.array(z.string()).max(4).optional().describe("Ideas whose pictures to show."),
+        ids: z.array(z.string()).max(4).optional().describe("The ideas to read."),
       },
     },
-    ({ ids }) => {
-      const r = getIdeas(ids);
-      const pictures = ids?.length
-        ? [...new Set(r.ideas.flatMap((i) => (i.picture ? [i.picture] : [])))].map((path) => ({
-            type: "image" as const,
-            data: readFileSync(path).toString("base64"),
-            mimeType: "image/jpeg",
-          }))
-        : [];
-      return { content: [...reply(r).content, ...pictures] };
-    },
+    ({ ids }) => reply(getIdeas(ids)),
   );
 
   server.registerTool(
