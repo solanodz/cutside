@@ -150,9 +150,6 @@ if (process.platform === "darwin") {
   console.warn("Not on a Mac: packed without cutout-macos. Don't publish this one.");
 }
 
-// The ideas catalogue's pictures, stills of our own landing, sit next to the tool.
-cpSync(join(agent, "ideas"), join(pkg, "ideas"), { recursive: true });
-
 // 3. The manifest and a README, then the tarball.
 writeFileSync(
   join(pkg, "package.json"),
@@ -183,11 +180,11 @@ writeFileSync(
       ],
       type: "module",
       bin: { cutside: "cli.js" },
-      files: ["cli.js", "cutter.js", ...RUNTIME, "cutout-macos", "render", "ideas", "LICENSE.md"],
+      files: ["cli.js", "cutter.js", ...RUNTIME, "cutout-macos", "render", "LICENSE.md"],
       engines: { node: ">=22.6" },
       dependencies: external,
       license: "MIT",
-      homepage: "https://mgv-films.vercel.app",
+      homepage: "https://cutside-films.vercel.app",
       repository: { type: "git", url: "git+https://github.com/solanodz/mgv.git" },
       publishConfig: { access: "public" },
     },

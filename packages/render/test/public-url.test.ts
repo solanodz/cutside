@@ -68,7 +68,7 @@ describe("extraction only visits the public web", () => {
   });
 
   it.each(["MGV_ALLOW_LOCAL", "GOOD_TASTE_ALLOW_LOCAL"])(
-    "still takes the setting as %s, its name from before",
+    "still takes the setting as %s, its name in earlier versions",
     async (old) => {
       process.env[old] = "1";
       expect(await refusePublicUrl("http://localhost:3000")).toBeNull();

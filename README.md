@@ -4,11 +4,9 @@
 
 **Motion graphics films made through your agent, from what you have.** Give it a web page, a video to edit, your own footage and pictures, or just the idea. It works out what you want, you pick how it moves, and the final render waits for your approval.
 
-<a href="https://mgv-films.vercel.app/films/mgv.mp4"><img src=".github/assets/mgv.gif" width="720" alt="The opening of Cutside's own film: a wheel of films made from public pages turns under the line Motion graphics from your web page, then the word page comes apart in blue."></a>
+[Site](https://cutside-films.vercel.app) · [Docs](https://cutside-films.vercel.app/docs)
 
-[Watch the film](https://mgv-films.vercel.app/films/mgv.mp4) (37 s, made with Cutside from its own landing) · [Site](https://mgv-films.vercel.app) · [Docs](https://mgv-films.vercel.app/docs)
-
-Cutside is an MCP server that keeps you between every frame. It was called mgv before. A film from a page is made from what the page already has: its words, colors, fonts, pictures, videos and components, redrawn to move. An edit keeps your video whole and puts on it what you asked for. It works with Claude Code, Cursor, Codex, VS Code and Claude Desktop.
+Cutside is an MCP server that keeps you between every frame. A film from a page is made from what the page already has: its words, colors, fonts, pictures, videos and components, redrawn to move. An edit keeps your video whole and puts on it what you asked for. It works with Claude Code, Cursor, Codex, VS Code and Claude Desktop.
 
 ## Use it with your agent
 
@@ -122,7 +120,6 @@ CI runs both.
 
 [MIT](LICENSE), for the code in this repository. It doesn't cover:
 
-- **The example films** in `apps/docs/public/films`. They were made as demos from each brand's public pages. The brands' names, marks, words and pictures belong to them, and Cutside is not affiliated with or endorsed by them. The same goes for the agents' logos in `apps/docs/public/agents`.
-- **The pictures** in `apps/docs/public/acme`, under the [Unsplash License](https://unsplash.com/license), with their backgrounds extended: [chair](https://unsplash.com/photos/9xnnEpX6HAA) by Jake Nackos, [lamp](https://unsplash.com/photos/MSUXmdgq8nc) by ObjectType RAW and [vase](https://unsplash.com/photos/K54IPnU6FAM) by Yordan Stoyanov.
+- **The agents' logos** in `apps/docs/public/agents`. They belong to their owners, and Cutside is not affiliated with or endorsed by them.
 - **The sound effects** in `apps/studio/public/sfx`, from SFX Kit by Wyzowl: [CC0](apps/studio/public/sfx/LICENSE).
 - **[Remotion](https://www.remotion.dev)**, which renders the films. It is free for individuals and small teams; some companies need [a license](https://www.remotion.dev/license).

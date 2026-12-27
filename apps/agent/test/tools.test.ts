@@ -993,7 +993,8 @@ describe("over MCP", () => {
     const ideas = await client.callTool({ name: "get_ideas", arguments: { ids: ["lift"] } });
     const parts = ideas.content as { type: string; text?: string }[];
     expect(parts[0]?.text).toContain("not scenes to copy");
-    expect(parts.filter((c) => c.type === "image")).toHaveLength(1);
+    const shown = JSON.parse(parts[0]?.text ?? "{}") as { ideas: { id: string }[] };
+    expect(shown.ideas.map((i) => i.id)).toEqual(["lift"]);
     await client.close();
   });
 

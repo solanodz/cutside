@@ -11,8 +11,7 @@ import { bundleCopy, createContext } from "./context.ts";
 
 declare const PACKAGE_VERSION: string;
 
-// Cutside was mgv, and good-taste-videos before: whoever used it then keeps their folder, and their
-// films in it.
+// Whoever used an earlier version keeps their folder, and their films in it.
 const own = join(homedir(), ".cutside");
 const before = [".mgv", ".good-taste-videos"].map((folder) => join(homedir(), folder));
 const home =

@@ -153,7 +153,7 @@ function hostPlugin(brand: string, entry: string): Plugin {
     setup(b) {
       b.onResolve({ filter: /.*/ }, (args) => {
         if (args.kind === "entry-point") return null;
-        // Films written before the tool was Cutside import "mgv:kit" or "gtv:kit", and their brand.
+        // Films written with earlier versions import the kit and the brand under other names.
         const path = args.path.replace(/^(mgv|gtv):/, "cutside:");
         if (path === "cutside:film" && args.importer === "<stdin>") return { path: entry };
         if (path === "cutside:brand") return { path: "brand", namespace: "gtv-brand" };

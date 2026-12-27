@@ -61,8 +61,8 @@ section{padding:120px 80px}.card{height:420px;padding:32px;border-radius:16px;ba
 ${LINES.slice(1)
   .map((l) => `<section><h2>${l}</h2><p>Rowing boats, canoes and two small sails.</p></section>`)
   .join("")}${BOATS}</body></html>`;
-// Any video does: one of the films the docs show.
-const clip = join(agent, "..", "docs", "public", "films", "linear.mp4");
+// Any video does: the draft that the design demo shows.
+const clip = join(agent, "..", "..", "design", "workspace", "draft.mp4");
 
 const site = createServer((req, res) => {
   if (req.url === "/boat.mp4") {

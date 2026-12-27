@@ -107,7 +107,7 @@ describe("what the person asked for", () => {
     expect(namesPage("a film from https://www.acme.com/pricing", "https://acme.com")).toBe(true);
     expect(namesPage("Make a film of Acme", "https://acme.com")).toBe(true);
     expect(namesPage("un video para Buenos Mates", "https://buenosmates.com.ar")).toBe(true);
-    expect(namesPage(EDIT, "https://mgv-films.vercel.app/")).toBe(false);
+    expect(namesPage(EDIT, "https://cutside-films.vercel.app/")).toBe(false);
     expect(namesPage("Use cutside to edit my video", "https://cutside.dev")).toBe(false);
     expect(namesPage("a film of my app on vercel", "https://other.vercel.app")).toBe(false);
     expect(namesPage("a film of cutside.dev", "https://cutside.dev")).toBe(true);
@@ -119,7 +119,7 @@ describe("what the person asked for", () => {
       name: "mate",
       goal: "edit",
       asked: EDIT,
-      url: "https://mgv-films.vercel.app/",
+      url: "https://cutside-films.vercel.app/",
       videos: [{ path: video }],
     });
     expect(r).toMatchObject({ started: false });

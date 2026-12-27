@@ -666,7 +666,7 @@ Then propose_story: two storyboards of four to six beats, each beat one thing th
 - A brand's films don't repeat: a beat's first ways that open the way its last film opened are refused, and so are endings that close the way it closed.
 
 Start from a concept, before any scene ("concept"): one sentence that says what the film shows happening, and the structure that tells it. Not what the page lists: what a person would remember. Read the page's components and words first and find the moment in them: the task its product finishes, the number it is proud of, the conversation its chat has, the thing that changes. Every scene serves that one idea; a scene that doesn't is cut. Two films of two pages should not look alike: the concept is where they differ.
-Structures (pick the one the page's material can carry; write_film checks that the film does what its structure says; get_ideas has each with what it needs, and pictures of the moves):
+Structures (pick the one the page's material can carry; write_film checks that the film does what its structure says; get_ideas has each with what it needs):
 - live-task: one real task done in the product from start to end, in several scenes: a field typed into, a button pressed, a row added, a status edited to done. The camera follows the work.
 - zoom-through: each scene is inside a detail of the last: the camera dives into a row, a card or a word, and the next scene opens out of it (zoom, iris, grow).
 - the-number: one figure of the page's carries the film: it counts up, its words orbit it, the product is shown producing it, and it returns at the end larger.

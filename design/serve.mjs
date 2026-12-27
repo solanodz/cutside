@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = normalize(fileURLToPath(new URL("..", import.meta.url)));
 const port = Number(process.env.PORT ?? 4180);
 /** All the demo is made of: nothing else in the repo is served. */
-const open = ["design/", "apps/docs/public/films/", "apps/studio/public/fonts/"];
+const open = ["design/", "apps/studio/public/fonts/"];
 const types = {
   ".html": "text/html; charset=utf-8",
   ".jpg": "image/jpeg",
