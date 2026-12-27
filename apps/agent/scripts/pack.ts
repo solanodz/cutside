@@ -185,7 +185,7 @@ writeFileSync(
       dependencies: external,
       license: "MIT",
       homepage: "https://cutside-films.vercel.app",
-      repository: { type: "git", url: "git+https://github.com/solanodz/mgv.git" },
+      repository: { type: "git", url: "git+https://github.com/solanodz/cutside.git" },
       publishConfig: { access: "public" },
     },
     null,
