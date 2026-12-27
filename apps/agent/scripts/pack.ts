@@ -158,7 +158,7 @@ writeFileSync(
       name: "cutside",
       version: VERSION,
       // Its name in the official MCP registry, which checks it against server.json.
-      mcpName: "io.github.solanodz/cutside",
+      mcpName: "io.github.solanodz/mgv",
       description:
         "Motion graphics films through your agent, from your web page, your videos, your pictures or an idea: an MCP server that works from what you give it, checks every film against rules and renders only after a person approves.",
       keywords: [
@@ -185,7 +185,7 @@ writeFileSync(
       dependencies: external,
       license: "MIT",
       homepage: "https://cutside-films.vercel.app",
-      repository: { type: "git", url: "git+https://github.com/solanodz/cutside.git" },
+      repository: { type: "git", url: "git+https://github.com/solanodz/mgv.git" },
       publishConfig: { access: "public" },
     },
     null,

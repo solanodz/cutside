@@ -5,7 +5,7 @@
   "description": "Edits your videos and makes motion graphics films from your page, footage or photos.",
   "websiteUrl": "https://cutside-films.vercel.app",
   "repository": {
-    "url": "https://github.com/solanodz/cutside",
+    "url": "https://github.com/solanodz/mgv",
     "source": "github"
   },
   "version": "0.6.2",

@@ -4,4 +4,4 @@
 "@repo/video": patch
 ---
 
-The package's page, its repository and the site carry the name Cutside.
+The package's page and the site carry the name Cutside.

@@ -1,6 +1,6 @@
 # Cutside
 
-[![CI](https://github.com/solanodz/cutside/actions/workflows/ci.yml/badge.svg)](https://github.com/solanodz/cutside/actions/workflows/ci.yml) [![Cutside MCP server on Glama](https://glama.ai/mcp/servers/solanodz/cutside/badges/score.svg)](https://glama.ai/mcp/servers/solanodz/cutside)
+[![CI](https://github.com/solanodz/mgv/actions/workflows/ci.yml/badge.svg)](https://github.com/solanodz/mgv/actions/workflows/ci.yml) [![Cutside MCP server on Glama](https://glama.ai/mcp/servers/solanodz/mgv/badges/score.svg)](https://glama.ai/mcp/servers/solanodz/mgv)
 
 **Motion graphics films made through your agent, from what you have.** Give it a web page, a video to edit, your own footage and pictures, or just the idea. It works out what you want, you pick how it moves, and the final render waits for your approval.
 
