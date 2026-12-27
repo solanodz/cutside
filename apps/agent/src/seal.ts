@@ -14,8 +14,7 @@ export const sealKeyFile = () => {
   const asked =
     process.env.CUTSIDE_SEAL_KEY ?? process.env.MGV_SEAL_KEY ?? process.env.GOOD_TASTE_SEAL_KEY;
   if (asked) return asked;
-  // Cutside was mgv, and good-taste-videos before: a key made then still seals, so what was
-  // approved stays approved.
+  // A key made with an earlier version still seals, so what was approved stays approved.
   const [file, ...before] = ["cutside", "mgv", "good-taste-videos"].map((name) =>
     join(homedir(), ".config", name, "seal.key"),
   ) as [string, ...string[]];

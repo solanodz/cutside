@@ -1,14 +1,14 @@
 # Cutside
 
-[![CI](https://github.com/solanodz/mgv/actions/workflows/ci.yml/badge.svg)](https://github.com/solanodz/mgv/actions/workflows/ci.yml) [![Cutside MCP server on Glama](https://glama.ai/mcp/servers/solanodz/mgv/badges/score.svg)](https://glama.ai/mcp/servers/solanodz/mgv)
+[![CI](https://github.com/solanodz/cutside/actions/workflows/ci.yml/badge.svg)](https://github.com/solanodz/cutside/actions/workflows/ci.yml) [![Cutside MCP server on Glama](https://glama.ai/mcp/servers/solanodz/cutside/badges/score.svg)](https://glama.ai/mcp/servers/solanodz/cutside)
 
 **Motion graphics films made through your agent, from what you have.** Give it a web page, a video to edit, your own footage and pictures, or just the idea. It works out what you want, you pick how it moves, and the final render waits for your approval.
 
-<a href="https://mgv-films.vercel.app/films/mgv.mp4"><img src=".github/assets/mgv.gif" width="720" alt="The opening of Cutside's own film: a wheel of films made from public pages turns under the line Motion graphics from your web page, then the word page comes apart in blue."></a>
+<a href="https://cutside-films.vercel.app/films/cutside.mp4"><img src=".github/assets/cutside.gif" width="720" alt="The opening of Cutside's own film: a wheel of films made from public pages turns under the line Motion graphics from your web page, then the word page comes apart in blue."></a>
 
-[Watch the film](https://mgv-films.vercel.app/films/mgv.mp4) (37 s, made with Cutside from its own landing) · [Site](https://mgv-films.vercel.app) · [Docs](https://mgv-films.vercel.app/docs)
+[Watch the film](https://cutside-films.vercel.app/films/cutside.mp4) (37 s, made with Cutside from its own landing) · [Site](https://cutside-films.vercel.app) · [Docs](https://cutside-films.vercel.app/docs)
 
-Cutside is an MCP server that keeps you between every frame. It was called mgv before. A film from a page is made from what the page already has: its words, colors, fonts, pictures, videos and components, redrawn to move. An edit keeps your video whole and puts on it what you asked for. It works with Claude Code, Cursor, Codex, VS Code and Claude Desktop.
+Cutside is an MCP server that keeps you between every frame. A film from a page is made from what the page already has: its words, colors, fonts, pictures, videos and components, redrawn to move. An edit keeps your video whole and puts on it what you asked for. It works with Claude Code, Cursor, Codex, VS Code and Claude Desktop.
 
 ## Use it with your agent
 

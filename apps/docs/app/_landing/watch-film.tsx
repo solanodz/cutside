@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { pill, PlayIcon } from "./ui";
 
 /** This page's own film: its words, its wheel of films and its three colors, in 37 seconds. */
-const FILM = { src: "/films/mgv.mp4", poster: "/films/mgv.webp", length: "0:37" };
+const FILM = { src: "/films/cutside.mp4", poster: "/films/cutside.webp", length: "0:37" };
 
 /**
  * The way to watch this page as a film. It opens over the page, as large as the screen lets it,

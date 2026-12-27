@@ -3,7 +3,7 @@ import { FooterWord } from "./footer-word";
 import { pageWords } from "./product";
 import { Action, Arrow } from "./ui";
 
-const REPO = "https://github.com/solanodz/mgv";
+const REPO = "https://github.com/solanodz/cutside";
 
 const groups = [
   {

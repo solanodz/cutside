@@ -12,7 +12,7 @@ import { PlainError } from "./plain-error.js";
  * CUTSIDE_ALLOW_LOCAL=1 in the server's environment (their MCP config, not the agent).
  */
 export const allowLocal = () =>
-  // MGV_ALLOW_LOCAL and GOOD_TASTE_ALLOW_LOCAL are its names from before the tool was Cutside.
+  // The other two are its names in earlier versions.
   (process.env.CUTSIDE_ALLOW_LOCAL ??
     process.env.MGV_ALLOW_LOCAL ??
     process.env.GOOD_TASTE_ALLOW_LOCAL) === "1";

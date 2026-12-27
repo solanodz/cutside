@@ -3,17 +3,17 @@
   "name": "io.github.solanodz/cutside",
   "title": "Cutside",
   "description": "Edits your videos and makes motion graphics films from your page, footage or photos.",
-  "websiteUrl": "https://mgv-films.vercel.app",
+  "websiteUrl": "https://cutside-films.vercel.app",
   "repository": {
-    "url": "https://github.com/solanodz/mgv",
+    "url": "https://github.com/solanodz/cutside",
     "source": "github"
   },
-  "version": "0.6.1",
+  "version": "0.6.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "cutside",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "transport": {
         "type": "stdio"
       }

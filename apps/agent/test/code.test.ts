@@ -398,7 +398,7 @@ describe("a film written as code", () => {
 
   // An import nothing uses is dropped by TypeScript before it is resolved: harmless.
   it.each(["mgv:", "gtv:"])(
-    "still compiles a film that imports from %s, as the tool was named before",
+    "still compiles a film of an earlier version, which imports from %s",
     async (old) => {
       const { ref } = setup();
       const entry = join(mkdtempSync(join(tmpdir(), "cutside-old-")), "film.tsx");
