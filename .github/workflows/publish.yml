@@ -1,0 +1,99 @@
+# Publishes the version in server.json to npm and to the official MCP registry. Neither needs a
+# stored key: npm trusts this file (Trusted Publisher, in the package's settings on npmjs.com) and
+# the registry trusts the owner of this repository.
+#
+# It runs on a tag like v0.6.2, or by hand from the Actions page.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      hide:
+        description: "Only hide this registry entry, without publishing (io.github.owner/name)"
+        required: false
+        default: ""
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.28
+
+jobs:
+  # On a Mac: only there is the program that cuts people out of videos built.
+  npm:
+    if: ${{ !inputs.hide }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag is the version being published
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version server.json)"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@^11.5.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @repo/agent run package
+      - name: Publish, unless this version is already there
+        run: |
+          version="$(jq -r .version server.json)"
+          package="./apps/agent/cutside-$version.tgz"
+          tar -tzf "$package" | grep -qx package/cutout-macos
+          if [ "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://registry.npmjs.org/cutside/$version")" = 200 ]; then
+            echo "cutside@$version is already on npm."
+          else
+            npm publish "$package"
+          fi
+
+  registry:
+    needs: npm
+    if: ${{ !cancelled() && (needs.npm.result == 'success' || inputs.hide) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar -xzf "$archive" mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - name: Hide the entry
+        if: ${{ inputs.hide }}
+        env:
+          ENTRY: ${{ inputs.hide }}
+        run: ./mcp-publisher status --status deleted --all-versions --yes --message "No longer maintained" "$ENTRY"
+      - name: Publish, once npm shows the version
+        if: ${{ !inputs.hide }}
+        run: |
+          version="$(jq -r .version server.json)"
+          for _ in $(seq 40); do
+            curl --fail --silent --output /dev/null "https://registry.npmjs.org/cutside/$version" && break
+            sleep 15
+          done
+          ./mcp-publisher publish
