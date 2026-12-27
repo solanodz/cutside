@@ -28,7 +28,6 @@ import { useTheme } from "./theme-toggle";
 import { placed, seen, things, type Drawing, type Frame, type Hand, type Thing } from "./things";
 import { Action, Arrow } from "./ui";
 import { useReduced } from "./use-reduced";
-import { WatchFilm } from "./watch-film";
 
 /**
  * The top of the page as one camera move: the reader's scroll flies them through the title, past
@@ -633,7 +632,6 @@ export function Flight() {
                 <Action href="#start">
                   {pageWords.action} <Arrow />
                 </Action>
-                <WatchFilm />
               </div>
               <ul
                 className="hero-in flex items-center gap-4 text-small text-subtle"
