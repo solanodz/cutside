@@ -158,7 +158,7 @@ writeFileSync(
       name: "cutside",
       version: VERSION,
       // Its name in the official MCP registry, which checks it against server.json.
-      mcpName: "io.github.solanodz/mgv",
+      mcpName: "io.github.solanodz/cutside",
       description:
         "Motion graphics films through your agent, from your web page, your videos, your pictures or an idea: an MCP server that works from what you give it, checks every film against rules and renders only after a person approves.",
       keywords: [
