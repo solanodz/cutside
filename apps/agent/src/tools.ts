@@ -681,7 +681,7 @@ const NEXT_STORY =
 const NEXT_WAIT_STORY =
   'Storyboards are waiting for the person: give them the page propose_story opened and call wait_for_choice with step "story". If they answer in the chat, record it with choose_story.';
 const NEXT_PROPOSE =
-  "The person kept a story. Read get_film_craft (how a film is written as code, as motion graphics), read_component for each component its beats put on screen, then propose_sketches: every beat of their story, in its order, in two or three ways that differ in what happens (one is enough when the story has more than six beats), each a small film.tsx of a few seconds made of that beat's own material and ending the way it hands on; and two or three endings. The person picks one per row.";
+  "The person kept a story. Read get_film_craft (how a film is written as code, as motion graphics), read_component for each component its beats put on screen, then propose_sketches: every beat of their story, in its order, in two or three ways that differ in what happens, however many beats it has (with only one, you would be picking for them), each a small film.tsx of a few seconds made of that beat's own material and ending the way it hands on; and two or three endings. The person picks one per row.";
 const NEXT_WAIT_SKETCHES =
   'Sketches are waiting for the person: give them the page propose_sketches opened and call wait_for_choice with step "sketches". If they answer in the chat, record it with choose_sketches.';
 const NEXT_FILM_CODE =

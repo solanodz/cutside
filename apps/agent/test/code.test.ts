@@ -230,6 +230,29 @@ describe("sketches written as code", () => {
     expect(r.errors[0]?.message).toContain("the-claim, the-receipt");
   });
 
+  it("leave the person something to pick in every beat, however long the story", async () => {
+    const { workDir, ref } = setup();
+    const story = Array.from({ length: 7 }, (_, i) => ({
+      id: `beat-${String(i)}`,
+      role: "product",
+      shows: "The receipt arrives",
+      material: [],
+    }));
+    const beats = (ways: number) =>
+      story.map((b) => ({
+        beat: b.id,
+        ways: Array.from({ length: ways }, (_, w) =>
+          way(`${b.id}-${String(w)}`, `Way ${String(w)}`),
+        ),
+      }));
+    const one = await checkSketches(workDir, "acme", ref, { ...SKETCHES, beats: beats(1) }, story);
+    expect(one.ok).toBe(false);
+    if (one.ok) return;
+    expect(one.errors.map((e) => e.path)).toEqual(story.map((_, i) => `beats.${String(i)}.ways`));
+    const two = await checkSketches(workDir, "acme", ref, { ...SKETCHES, beats: beats(2) }, story);
+    expect(two.ok).toBe(true);
+  });
+
   it("each do something else in a row, under a name of their own", async () => {
     const { workDir, ref } = setup();
     const twin = {

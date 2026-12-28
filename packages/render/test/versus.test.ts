@@ -120,4 +120,34 @@ describe("the sketches page", () => {
     expect(html).toContain("Still being made");
     expect(html).toContain("Your film so far");
   });
+
+  it("has nothing picked before the person picks it, even a beat with one way", () => {
+    const way = (id: string) => ({
+      id,
+      title: id,
+      idea: "",
+      style: "",
+      structure: "",
+      width: 1920,
+      height: 1080,
+      seconds: 3,
+      scenes: [],
+      poster: `${id}.png`,
+      findings: [],
+      clip: `${id}.mp4`,
+    });
+    const html = proposalPage({
+      name: "example",
+      message: "",
+      faces: false,
+      beats: [
+        { id: "hook", role: "hook", shows: "It lands", ways: [way("only")] },
+        { id: "proof", role: "proof", shows: "It holds", ways: [way("one"), way("other")] },
+      ],
+    });
+    const radios = html.match(/<input type="radio"[^>]*>/g) ?? [];
+    expect(radios).toHaveLength(3);
+    expect(radios.filter((r) => /\bchecked\b/.test(r))).toEqual([]);
+    expect(html).not.toContain("already picked");
+  });
 });
