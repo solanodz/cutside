@@ -4,10 +4,15 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+const description =
+  "Edit a video, or make one from your web page, your clips and photos, or just an idea. Your agent animates, cuts and captions, and you step in between drafts to say what changes.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://cutside-films.vercel.app"),
   title: { default: "Cutside", template: "%s · Cutside" },
-  description:
-    "Make videos with your agent, from your web page and your own footage. It animates, cuts and captions, and you step in between drafts to say what changes.",
+  description,
+  openGraph: { type: "website", siteName: "Cutside" },
+  twitter: { card: "summary_large_image" },
 };
 
 /** The phone's own bar takes the page's ground; `theme-toggle.tsx` keeps it on a change. */

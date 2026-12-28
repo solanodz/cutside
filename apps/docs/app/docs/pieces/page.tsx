@@ -71,7 +71,7 @@ const decided: Piece[] = [
   {
     make: "megaphone",
     name: "The message",
-    does: "Two or three readings of your page, each in one sentence. Pick one and rewrite it if you would say it another way.",
+    does: "Two or three readings of what you gave, each in one sentence. Pick one and rewrite it if you would say it another way.",
     href: "/docs/message",
     more: "What it says",
   },

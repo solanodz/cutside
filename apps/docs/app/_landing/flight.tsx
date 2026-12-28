@@ -46,8 +46,8 @@ const soft = (x: number, from: number, to: number) => {
 
 const steps = [
   {
-    say: ["Your page", "goes in."],
-    text: "Its words, type, colors and components. A video of yours can go in too.",
+    say: ["Start from", "anything."],
+    text: "A video to edit, a web page, your own clips and photos, or only an idea. One of them, or several together.",
   },
   {
     say: ["You", "direct it."],

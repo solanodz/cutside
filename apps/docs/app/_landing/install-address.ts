@@ -1,6 +1,5 @@
-/** The address in the giant line: what may go in it, how wide it is set, and what is off about it. */
+/** What is typed in the giant line: what may go in it, how wide it is set, and what is off about it. */
 
-export const EXAMPLE = "your-site.com";
 /** Far past any address a person types; it only keeps a wrong paste from filling the page. */
 const LONGEST = 200;
 
@@ -11,10 +10,22 @@ export const clean = (typed: string) =>
     .replace(/[^\p{L}\p{N}.\-_/:~%?=&#+@]/gu, "")
     .slice(0, LONGEST);
 
+/**
+ * A place on their computer, or an idea in their words: one line of it. A path copied from a
+ * terminal or from the Finder comes with quotes around it or a bar before each space.
+ */
+export const plain = (typed: string) =>
+  typed
+    .replace(/[\p{Cc}\p{Cf}]+/gu, " ")
+    .replace(/^\s*(['"])(.*)\1\s*$/u, "$2")
+    .replace(/\\(?=[ '"()&])/g, "")
+    .trimStart()
+    .slice(0, LONGEST);
+
 /** How far each letter advances in the display face, in em, without kerning. */
 const advances: [number, string][] = [
-  [0.24, "."],
-  [0.25, "ijl"],
+  [0.24, ".,'"],
+  [0.25, "ijl "],
   [0.29, "I:"],
   [0.33, "-"],
   [0.38, "ftJ"],

@@ -1,4 +1,4 @@
-import { ask } from "./ask";
+import { requestFor, type Start } from "./ask";
 
 const setup = "npx -y cutside setup";
 
@@ -8,8 +8,8 @@ export type Step = {
   where: string;
   copy: string;
   text: string;
-  /** What is always the same around the address, when it is in the text. */
-  around?: [before: string, after: string];
+  /** What is typed by the reader, marked in the text, and what is around it. */
+  typed?: [before: string, typed: string, after: string];
 };
 
 const config = {
@@ -34,17 +34,19 @@ tool_timeout_sec = 900`,
 };
 
 /** What it takes with each agent, the same as in the docs (app/docs/setup). */
-export function stepsFor(agent: string, site: string): Step[] {
+export function stepsFor(agent: string, start: Start, typed: string): Step[] {
+  const [before, after] = start.around;
   if (agent === "Claude Code") {
-    const before = `${setup} &&\nclaude mcp add cutside -- npx -y cutside &&\nclaude '${ask.before}`;
-    const after = `${ask.after}'`;
+    const install = `${setup} &&\nclaude mcp add cutside -- npx -y cutside &&\nclaude '`;
+    // It goes between single quotes, where only another one ends them.
+    const safe = typed.replaceAll("'", String.raw`'\''`);
     return [
       {
         kind: "command",
         where: "In a terminal, once",
         copy: "Copy for Claude Code",
-        text: `${before}${site}${after}`,
-        around: [before, after],
+        text: `${install}${requestFor(start, safe)}'`,
+        ...(safe ? { typed: [`${install}${before}`, safe, `${after}'`] } : {}),
       },
     ];
   }
@@ -59,8 +61,8 @@ export function stepsFor(agent: string, site: string): Step[] {
       kind: "request",
       where: `To ${agent}`,
       copy: "Copy the request",
-      text: `${ask.before}${site}${ask.after}`,
-      around: [ask.before, ask.after],
+      text: requestFor(start, typed),
+      ...(typed ? { typed: [before, typed, after] } : {}),
     },
   ];
 }

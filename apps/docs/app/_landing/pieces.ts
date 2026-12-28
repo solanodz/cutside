@@ -1,18 +1,28 @@
 import type { Maker } from "./things";
 
 /**
- * Why each thing that floats on this page is here, in the order a film is made: what the page
- * brings, what the person decides, and what the agent makes of it.
+ * Why each thing that floats on this page is here, in the order a film is made: what you
+ * bring, what the person decides, and what the agent makes of it.
  */
 export const pieces: { make: Maker; name: string; why: string }[] = [
   {
+    make: "strip",
+    name: "Your video",
+    why: "Have a video already? Say what it needs: captions, graphics, words behind someone, or a part taken out.",
+  },
+  {
+    make: "picture",
+    name: "Your clips and photos",
+    why: "Hand over files from your computer and they become the shots of a new film. No web page needed.",
+  },
+  {
     make: "address",
-    name: "Your address",
-    why: "It all starts with a URL. Give it to your agent and Cutside opens the page the way a visitor would see it.",
+    name: "Your web page",
+    why: "Or start from a URL. Give it to your agent and Cutside opens the page the way a visitor would see it.",
   },
   {
     make: "page",
-    name: "Your page",
+    name: "What is in it",
     why: "Cutside takes the page apart and keeps what makes it yours. No templates, no stock: only what you bring.",
   },
   {
@@ -31,19 +41,9 @@ export const pieces: { make: Maker; name: string; why: string }[] = [
     why: "Backgrounds, titles and accents come from your own palette. You never have to send a brand guide.",
   },
   {
-    make: "picture",
-    name: "Its pictures",
-    why: "Your photos, videos and graphics become shots. You choose which ones make it into the film.",
-  },
-  {
     make: "toggle",
     name: "Its components",
     why: "Buttons, cards and switches come from your real page, and they open, fill in and move on screen.",
-  },
-  {
-    make: "strip",
-    name: "Your footage",
-    why: "Have a video of someone talking, or of your product in use? Hand it over and it becomes part of the film.",
   },
   {
     make: "cursor",
@@ -53,7 +53,7 @@ export const pieces: { make: Maker; name: string; why: string }[] = [
   {
     make: "megaphone",
     name: "The message",
-    why: "A film can say one thing well. You get two or three readings of your page and pick the one to tell.",
+    why: "A film can say one thing well. From your page, your files or only your idea, you get two or three and pick the one to tell.",
   },
   {
     make: "story",
@@ -112,7 +112,7 @@ export const pieces: { make: Maker; name: string; why: string }[] = [
   },
   {
     make: "player",
-    name: "Your video",
+    name: "The final video",
     why: "You get an MP4, wide or vertical, ready for your site, your launch or your feed.",
   },
 ];
