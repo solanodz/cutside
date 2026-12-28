@@ -74,7 +74,7 @@ export type Thing = Place & {
 
 /**
  * What floats along the flight, each beside what it is about. At the title, all of it: an address
- * goes in, its page comes apart, and a film comes out. Then what a page brings, what the person
+ * goes in, its page comes apart, and a film comes out. Then what there is to start from, what the person
  * decides, and what the agent writes and checks. They keep clear of the words, at heights and
  * distances of their own so that they don't read as rows.
  */
@@ -132,8 +132,8 @@ export const things: Thing[] = [
     phone: { x: 30, y: -26.5, w: 25 },
   },
   {
-    make: "swatches",
-    name: "Its colors",
+    make: "strip",
+    name: "Your footage",
     ...{ stop: 1, behind: 0.5, depth: 0.7, x: -38, y: 22, w: 13 },
     phone: { x: -32, y: 27, w: 26 },
   },

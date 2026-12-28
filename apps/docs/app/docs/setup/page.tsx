@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Doc } from "../_parts/doc";
-import { ask } from "../../_landing/ask";
-import { Block, C, List, Note, P, To } from "../_parts/ui";
+import { requestFor, starts } from "../../_landing/ask";
+import { Block, C, Note, P, To } from "../_parts/ui";
 
 export const metadata: Metadata = {
   title: "Set up",
@@ -13,7 +13,7 @@ export default function Setup() {
     <Doc
       href="/docs/setup"
       title="Set up"
-      lead="Install the browser it renders with, add the tool to your agent, and give it a URL. You need Node 22.6 or later."
+      lead="Install the browser it renders with, add the tool to your agent, and ask for what you want. You need Node 22.6 or later."
       parts={[
         {
           id: "browser",
@@ -84,22 +84,20 @@ tool_timeout_sec = 900`}
           title: "Ask for a film",
           body: (
             <>
-              <Block label="To your agent" copy>
-                {`${ask.before}your-site.com${ask.after}`}
-              </Block>
+              <P>Say what you have and what you want, in your own words. For example:</P>
+              {starts.map((s) => (
+                <Block key={s.id} label={s.name} copy>
+                  {requestFor(s, s.example)}
+                </Block>
+              ))}
               <P>
-                It asks you three things first. Say them in the same message if you already know:
+                Before anything is made, a page asks you what the film has to go by, one question at
+                a time: where you will publish it, how long it is, how it sounds, who it is for.
+                What you already said in your message isn&apos;t asked again.
               </P>
-              <List
-                items={[
-                  "How long it should be. Around 30 seconds is a good start.",
-                  "The format: 16:9 unless you say otherwise.",
-                  "Whether you have a music track. Without one, the film has sound effects only.",
-                ]}
-              />
               <P>
-                Reading the page takes a few minutes. The sketches and the draft take about a minute
-                each, or more. Then it is <To href="/docs">your turn to pick</To>.
+                Reading a web page takes a few minutes. The sketches and the draft take about a
+                minute each, or more. Then it is <To href="/docs">your turn to pick</To>.
               </P>
             </>
           ),

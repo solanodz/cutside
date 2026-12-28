@@ -2,22 +2,23 @@
 import Link from "next/link";
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { CopyButton } from "./copy-button";
-import { clean, EXAMPLE, troubleWith, widthOf } from "./install-address";
+import { starts, type Start } from "./ask";
+import { clean, plain, troubleWith, widthOf } from "./install-address";
 import { stepsFor, type Step } from "./install-steps";
 import { agents, Mark } from "./mark";
 import "./start.css";
 
-/** What is copied, with the reader's address marked in it: where what they typed ended up. */
-function Text({ step, site }: { step: Step; site: string }) {
+/** What is copied, with what the reader typed marked in it: where what they typed ended up. */
+function Text({ step }: { step: Step }) {
   return (
     <pre className="font-mono text-[14px] leading-[1.75] [overflow-wrap:anywhere] whitespace-pre-wrap sm:text-[16px]">
-      {step.around ? (
+      {step.typed ? (
         <>
-          {step.around[0]}
+          {step.typed[0]}
           <mark className="rounded-[4px] bg-pick box-decoration-clone px-1.5 py-0.5 text-on-pick">
-            {site}
+            {step.typed[1]}
           </mark>
-          {step.around[1]}
+          {step.typed[2]}
         </>
       ) : (
         step.text
@@ -27,18 +28,23 @@ function Text({ step, site }: { step: Step; site: string }) {
 }
 
 /**
- * The start: the page's address, the agent, and what to copy. The address is the one large thing,
- * a sign across the whole width. It comes down to a calm size while it is typed.
+ * The start: what they want to make, the agent, and what to copy. What they start from is the one
+ * large thing, a sign across the whole width. It comes down to a calm size while it is typed.
+ * Nothing has to be typed: without it, what is copied has the agent ask.
  */
 export function Install() {
-  const [site, setSite] = useState("");
+  const [start, setStart] = useState<Start>(starts[0] as Start);
+  /** What was typed for each, so that looking at another one loses nothing. */
+  const [typed, setTyped] = useState<Partial<Record<Start["id"], string>>>({});
   const [agent, setAgent] = useState<string>(agents[0].name);
   const id = useId();
   const tabs = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const trouble = troubleWith(site);
-  const shown = site || EXAMPLE;
-  const steps = stepsFor(agent, shown);
+  const own = typed[start.id] ?? "";
+  const isPage = start.id === "page";
+  const trouble = isPage ? troubleWith(own) : null;
+  const shown = own || start.example;
+  const steps = stepsFor(agent, start, own.trim());
 
   const onKey = (e: KeyboardEvent) => {
     const at = agents.findIndex((a) => a.name === agent);
@@ -61,9 +67,23 @@ export function Install() {
       <div className="mx-auto max-w-[1264px] px-4 py-24 sm:px-8 sm:py-36">
         <div className="start-row">
           <h2 id={`${id}-title`} className="text-[18px] font-bold">
-            Start with your page.
+            What do you want to make?
           </h2>
-          <p id={`${id}-help`} aria-live="polite" className="min-h-[1.5em] text-pretty">
+          <div role="group" aria-labelledby={`${id}-title`} className="start-from">
+            {starts.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={s.id === start.id}
+                onClick={() => {
+                  setStart(s);
+                }}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+          <p id={`${id}-help`} aria-live="polite" className="start-help text-pretty">
             {trouble === "local" ? (
               <>
                 That page is only on your computer.{" "}
@@ -75,26 +95,28 @@ export function Install() {
             ) : trouble === "unfinished" ? (
               "Not a whole address yet. It needs an ending, like .com."
             ) : (
-              <span className="opacity-70">Click the name and type yours.</span>
+              <span className="opacity-70">{start.help}</span>
             )}
           </p>
         </div>
 
         <div className="sign" style={{ "--wide": widthOf(Array.from(shown)) } as CSSProperties}>
           <label>
-            <span className="sr-only">Your page’s address</span>
+            <span className="sr-only">{start.field}</span>
             <input
-              value={site}
+              key={start.id}
+              value={own}
               onChange={(e) => {
-                setSite(clean(e.target.value));
+                const now = (isPage ? clean : plain)(e.target.value);
+                setTyped((was) => ({ ...was, [start.id]: now }));
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") panel.current?.querySelector("button")?.focus();
               }}
-              placeholder={EXAMPLE}
+              placeholder={start.example}
               aria-describedby={`${id}-help`}
-              inputMode="url"
-              autoComplete="url"
+              inputMode={isPage ? "url" : "text"}
+              autoComplete={isPage ? "url" : "off"}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -147,7 +169,7 @@ export function Install() {
                       {steps.length > 1 && `${String(i + 1)}. `}
                       {s.where}
                     </p>
-                    <Text step={s} site={shown} />
+                    <Text step={s} />
                   </div>
                   <CopyButton
                     text={s.text}

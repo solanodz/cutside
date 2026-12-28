@@ -5,7 +5,7 @@
   gap: 24px 48px;
 }
 
-/* The address. `--wide` is how wide it is, in em: at rest it fills the line, up to the size the
+/* What they start from. `--wide` is how wide it is, in em: at rest it fills the line, up to the size the
    example has, and while it is typed it is smaller. Its room stays the same in both. */
 .sign {
   container-type: inline-size;
@@ -74,6 +74,19 @@
   flex-direction: column;
   align-items: flex-start;
 }
+/* What they want to make: the same large type as the agents, side by side. */
+.start-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: -9px;
+}
+.start-help {
+  grid-column: 2;
+  min-height: 3em;
+  max-width: 62ch;
+}
+.start-from button,
 .start-agents button {
   display: flex;
   align-items: center;
@@ -85,9 +98,22 @@
   color: color-mix(in srgb, currentColor 58%, var(--accent));
   transition: color 200ms;
 }
+@media (min-width: 768px) {
+  .start-from button {
+    font-size: 26px;
+  }
+}
+.start-from button:hover,
+.start-from button[aria-pressed="true"],
 .start-agents button:hover,
 .start-agents button[aria-selected="true"] {
   color: inherit;
+}
+.start-from button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-color: var(--color-pick);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
 }
 
 .start-step {
@@ -101,6 +127,15 @@
   .start-row,
   .start-step {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .start-from {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 0;
+  }
+  .start-help {
+    grid-column: 1;
+    min-height: 4.5em;
   }
   .sign {
     margin-block: 24px 28px;

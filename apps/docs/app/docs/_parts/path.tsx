@@ -21,13 +21,13 @@ const steps: Step[] = [
   {
     who: "person",
     title: "You pick what the film says",
-    does: "From two or three readings of your page, each in one sentence you can rewrite.",
+    does: "From two or three readings of what you gave, each in one sentence you can rewrite.",
     href: "/docs/message",
   },
   {
     who: "person",
     title: "You pick what it's made of",
-    does: "From everything on your page that a film can show. What you leave out stays out.",
+    does: "From everything you gave that a film can show. What you leave out stays out.",
     href: "/docs/material",
   },
   {
@@ -62,7 +62,7 @@ const steps: Step[] = [
   },
 ];
 
-/** From a URL to a video, as it happens: your steps say so in blue, and each is a way to its page. */
+/** From what they have to a video, as it happens: your steps say so in blue, and each is a way to its page. */
 export function Path() {
   return (
     <ol className="flex flex-col border-t border-border">

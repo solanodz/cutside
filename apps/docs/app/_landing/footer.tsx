@@ -32,7 +32,8 @@ const groups = [
   },
 ] as const;
 
-const about = "Videos made from your page and your own footage, with the agent you already use.";
+const about =
+  "Edit a video, or make one from your web page, your files or an idea, with the agent you already use.";
 
 /**
  * The end of every page: the idea once more with the way in, everywhere else there is to go, and
