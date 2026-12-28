@@ -52,7 +52,9 @@ export const Sketches = z.strictObject({
           .array(Way)
           .min(1)
           .max(3)
-          .describe("Two or three. One is enough in a story of more than six beats."),
+          .describe(
+            "Two or three, however long the story is: with one, the person has nothing to pick.",
+          ),
       }),
     )
     .min(1)
@@ -223,14 +225,14 @@ export async function checkSketches(
       path: "beats",
       message: `The sketches follow the person's story, every beat in its order: ${order.join(", ")}.`,
     });
-  if (story.length <= 6)
-    s.beats.forEach((b, i) => {
-      if (b.ways.length < 2)
-        errors.push({
-          path: `beats.${String(i)}.ways`,
-          message: `Two or three ways for "${b.beat}", for the person to pick one.`,
-        });
-    });
+  // However long the story: a beat with one way is picked by the agent, not by the person.
+  s.beats.forEach((b, i) => {
+    if (b.ways.length < 2)
+      errors.push({
+        path: `beats.${String(i)}.ways`,
+        message: `Two or three ways for "${b.beat}", for the person to pick one: with one, you pick for them.`,
+      });
+  });
   const all = [
     ...s.beats.flatMap((b, i) =>
       b.ways.map((w, j) => ({ w, beat: b.beat, path: `beats.${String(i)}.ways.${String(j)}` })),
