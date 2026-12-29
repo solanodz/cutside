@@ -18,6 +18,17 @@ export {
 export { partMaker, partOf, sameThings, type PartMaker, type PartName } from "./code-parts.js";
 export { heldFindings, type HeldFinding } from "./code-play.js";
 export { renderVideo } from "./video.js";
+export {
+  GIF_FPS,
+  GIF_PIXELS,
+  GIF_SECONDS,
+  renderGif,
+  renderImage,
+  type GifMade,
+  type GifOptions,
+  type ImageMade,
+  type ImageOptions,
+} from "./extras.js";
 export { type DraftBefore, type SceneChange } from "./versus.js";
 export {
   proposalPage,
