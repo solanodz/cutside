@@ -89,9 +89,9 @@ describe("reading a repository's changes", () => {
     expect(by(squash)).toMatchObject({ pr: 12, title: "cut a video from its text", commits: 1 });
     expect(by(loose)).toMatchObject({ type: "fix", candidate: false });
     expect(by(loose)).not.toHaveProperty("pr");
-    // The one that speaks of people first, the fix last.
+    // The one that speaks of people first, then the fix, and upkeep last.
     expect(r.changes.map((c) => c.hash).slice(0, 2)).toEqual([main, squash]);
-    expect(r.changes.at(-1)?.hash).toBe(loose);
+    expect(r.changes.slice(2).map((c) => c.title)).toEqual(["a slow start", "start"]);
   });
 
   it("gives a branch that took in the trunk only its own commits", async () => {
@@ -235,7 +235,7 @@ describe("the hints", () => {
     ).toEqual({ internal: false, siteOnly: true, saysWhatFor: true });
   });
 
-  it("order the candidates, and leave none out", async () => {
+  it("order the changes, and leave only upkeep out of the candidates", async () => {
     commit("chore: tidy up");
     commit("feat: a new footer", "docs/footer.tsx");
     commit("feat: faster inside");
@@ -247,8 +247,38 @@ describe("the hints", () => {
       "a new footer",
       "tidy up",
     ]);
-    expect(changes.every((c) => c.candidate)).toBe(true);
+    expect(changes.map((c) => c.candidate)).toEqual([true, true, true, false]);
   });
+
+  it("let a judgement leave upkeep out, and still check what it says of it", async () => {
+    commit("chore: tidy up");
+    commit("ci: faster");
+    const docs = commit("docs: how to start", "README.md");
+    const { changes } = await read();
+    expect(changes).toHaveLength(3);
+    expect(changes.every((c) => c.hints.internal && !c.candidate)).toBe(true);
+    expect(checkJudgement([], changes)).toEqual({ ok: true });
+    const say = (quote: string) => checkJudgement([{ hash: docs, story: [{ quote }] }], changes);
+    expect(say("how to start")).toEqual({ ok: true });
+    expect(say("how to stop")).toMatchObject({
+      ok: false,
+      errors: [{ path: "0.story.0.quote" }],
+    });
+  });
+
+  it.each(["feat: a new door", "A new door"])(
+    "keep a change with upkeep and %j as a candidate",
+    async (message) => {
+      commit("chore: start");
+      git("checkout", "-q", "-b", "door");
+      commit("chore: tidy up", "src/tidy.ts", 50);
+      commit(message, "src/door.ts", 2);
+      git("checkout", "-q", "main");
+      merge("door", "Merge pull request #4 from someone/door");
+      const mixed = (await read()).changes.find((c) => c.pr === 4);
+      expect(mixed).toMatchObject({ commits: 2, candidate: true, hints: { internal: false } });
+    },
+  );
 });
 
 describe("checking what the agent judged", () => {

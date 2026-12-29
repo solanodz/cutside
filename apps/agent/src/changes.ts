@@ -18,7 +18,10 @@ export type Commit = {
   files: { path: string; lines: number }[];
 };
 
-/** What can be told without reading the code. Clues to order by: the agent judges. */
+/**
+ * What can be told without reading the code. Clues to order by: the agent judges. Only the first
+ * takes a change out of the candidates.
+ */
 export type Hints = {
   /** Every commit says it is upkeep: chore, ci, docs, test... */
   internal: boolean;
@@ -43,7 +46,7 @@ export type Change = {
   files: number;
   lines: number;
   hints: Hints;
-  /** Has to be answered. The rest are fixes, which can be answered too. */
+  /** Has to be answered. The rest, fixes and upkeep, can be answered too. */
   candidate: boolean;
 };
 
@@ -247,6 +250,7 @@ function changeOf({ pr, commits }: { pr?: number; commits: Commit[] }): Change[]
   const main = mainOf(commits);
   if (!main) return [];
   const type = typeOf(main);
+  const hints = hintsOf(commits);
   const title = main.subject.replace(PREFIX, "").replace(SQUASHED, "") || main.subject;
   return [
     {
@@ -262,8 +266,8 @@ function changeOf({ pr, commits }: { pr?: number; commits: Commit[] }): Change[]
       commits: commits.length,
       files: new Set(commits.flatMap((c) => c.files.map((f) => f.path))).size,
       lines: commits.reduce((n, c) => n + sizeOf(c), 0),
-      hints: hintsOf(commits),
-      candidate: type !== "fix",
+      hints,
+      candidate: type !== "fix" && !hints.internal,
     },
   ];
 }
