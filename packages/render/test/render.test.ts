@@ -414,6 +414,12 @@ describe("the page before a film", () => {
     expect(html).toContain('"fields":["language"]');
     expect(html.match(/<\/script>/g)).toHaveLength(1);
   });
+  it("carries what this request took out of what they didn't want to see", () => {
+    const dropped = ["</script>Blue"];
+    const html = page({ remembered: { product: "Acme", fields: [], dropped } });
+    expect(html).toContain('"dropped":["\\u003c/script>Blue"]');
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+  });
   it("has a script that a browser can read", () => {
     const script = /<script>([\s\S]*)<\/script>/.exec(page())?.[1] ?? "";
     expect(() => new Script(script)).not.toThrow();

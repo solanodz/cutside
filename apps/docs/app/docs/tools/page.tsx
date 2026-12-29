@@ -73,7 +73,7 @@ const deciding: Tool[] = [
   {
     name: "ask_basics",
     takes: ["reference", "understood"],
-    does: "Asks you, one question at a time, what the film goes by: where you publish it, how long it is, how it is heard, for whom. It starts from what the agent understood.",
+    does: "Asks you, one question at a time, what the film goes by: where you publish it, how long it is, how it is heard, for whom. It starts from what the agent understood. What you ask for now comes before what is remembered from earlier films: something you didn't want to see and now ask for is taken out, and shown for you to put back.",
     returns: "The page's address and what was understood, or the errors.",
   },
   {

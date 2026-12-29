@@ -1036,6 +1036,14 @@ export async function startFilm(ctx: ToolContext, input: StartInput) {
           : "I'm making a film from what you told me, with type and drawings in motion.",
       ...(remembered ? [rememberedInWords(remembered)] : []),
     ],
+    ...(remembered
+      ? {
+          remembered: {
+            ...remembered,
+            how: "From the films of this product they approved. ask_basics fills it in by itself. Where this request says otherwise, the request wins: give that answer and put its field in said; and for something in avoid that they ask for now, give it in wantsNow, as it is written here.",
+          },
+        }
+      : {}),
     ...digest(dir),
     ...(page ? { guide: READING_GUIDE } : {}),
     ...standing(ctx, name),
@@ -1275,9 +1283,14 @@ export async function askBasics(ctx: ToolContext, reference: string, understood:
     toThePerson: [
       `Before starting ${reference}, a few questions, one at a time: ${address}`,
       ...basicsInWords(r.saved.start, facts),
-      ...(r.saved.remembered
+      ...(r.saved.remembered?.fields.length
         ? [
             `From the films of ${r.saved.remembered.product} you approved, and not asked again: ${r.saved.remembered.fields.join(", ")}.`,
+          ]
+        : []),
+      ...(r.saved.remembered?.dropped
+        ? [
+            `You didn't want to see this before, and I took it out because you ask for it now: ${r.saved.remembered.dropped.join("; ")}. If I got it wrong, put it back${served ? " on the page" : ""} or tell me.`,
           ]
         : []),
       served
