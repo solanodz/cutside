@@ -40,6 +40,8 @@ const SHORTEST = 3;
 const LONGEST = 600;
 
 const SHAPE_IDS = Object.keys(SHAPES) as [Shape, ...Shape[]];
+/** The most that can be said of what they don't want to see. */
+export const AVOID_MOST = 300;
 const text = (max: number) => z.string().trim().max(max);
 const seconds = z.number().int().min(SHORTEST).max(LONGEST);
 
@@ -103,7 +105,9 @@ export const Basics = z.strictObject({
     ),
   must: text(300).optional().describe("What can't be left out."),
   ask: text(120).optional().describe("What the viewer should do at the end."),
-  avoid: text(300).optional().describe("What they don't want to see."),
+  avoid: text(AVOID_MOST)
+    .optional()
+    .describe("What they don't want to see: one thing after another, with ; between them."),
 });
 export type Basics = z.infer<typeof Basics>;
 
@@ -133,7 +137,7 @@ export const Understood = Basics.partial().extend({
     .array(z.enum(SAID))
     .default([])
     .describe(
-      "What the person themself already said in their request, by field: it isn't asked again, only shown at the end. Never what you guessed.",
+      "What the person themself already said in their request, by field: it isn't asked again, only shown at the end. Never what you guessed, nor what is remembered from earlier films: that is filled in by itself.",
     ),
   line: text(60)
     .optional()
@@ -146,6 +150,38 @@ export type Understood = z.infer<typeof Understood>;
 /** From the chat: only what the person answered. The rest stays as it was understood. */
 export const BasicsChoice = Basics.partial();
 
+/** What earlier films of the product taught: worked out here, never given by the agent. */
+export type Remembered = {
+  product: string;
+  answers: Partial<Pick<Basics, "voice" | "music" | "language" | "audience" | "tone" | "ask">> & {
+    sound?: Basics["sound"];
+    colors?: Basics["colors"];
+  };
+  /** What they didn't want to see, the newest first. */
+  avoid: string[];
+};
+
+/** Each thing they don't want to see, from how it is written: one per line, or with ; between. */
+export const rejections = (avoid = ""): string[] =>
+  avoid
+    .split(/[;\n]/)
+    .map((w) => w.trim())
+    .filter(Boolean);
+
+/** Those of this film and the remembered ones: each whole or not at all, as many as fit. */
+function allAvoided(now: string | undefined, before: string[]): { avoid: string; added: boolean } {
+  let avoid = now ?? "";
+  let added = false;
+  for (const what of before) {
+    const has = rejections(avoid).some((w) => w.toLowerCase() === what.toLowerCase());
+    const longer = avoid ? `${avoid}; ${what}` : what;
+    if (!has && longer.length > AVOID_MOST) continue;
+    if (!has) avoid = longer;
+    added = true;
+  }
+  return { avoid, added };
+}
+
 /** The film the questions are for. */
 export type Facts = { edit: boolean; own: { w: number; h: number; seconds: number } | null };
 
@@ -156,6 +192,8 @@ export type SavedBasics = {
   at: string;
   start: Basics;
   said: Understood["said"];
+  /** What came from earlier films of the product: shown as such, and not asked. */
+  remembered?: { product: string; fields: string[] };
   line?: string;
   facts: Facts;
   chosen?: Chosen;
@@ -247,16 +285,26 @@ function check(
   return errors.length ? { ok: false, errors } : { ok: true, basics: fitting(b, facts) };
 }
 
-/** Saves what was understood, for the person to answer. What they answered before is asked again. */
+/**
+ * Saves what was understood, for the person to answer. What they answered before is asked again.
+ * What they said in this request comes first, then what is remembered, then what was guessed.
+ */
 export function saveUnderstood(
   workDir: string,
   reference: string,
   input: unknown,
   facts: Facts,
+  remembered: Remembered | null = null,
 ): { ok: true; saved: SavedBasics } | { ok: false; errors: Errors } {
   const r = Understood.safeParse(input);
   if (!r.success) return { ok: false, errors: errorsOf(r.error) };
-  const { said, line, ...guess } = r.data;
+  const { said: marked, line, ...guess } = r.data;
+  const said = marked.filter((f) => f in guess);
+  const before = Object.fromEntries(
+    Object.entries(remembered?.answers ?? {}).filter(([f]) => !said.some((s) => s === f)),
+  );
+  // What they don't want to see adds up.
+  const { avoid, added } = allAvoided(guess.avoid, remembered?.avoid ?? []);
   const c = check(
     {
       places: [],
@@ -265,15 +313,19 @@ export function saveUnderstood(
       music: false,
       tone: [],
       ...guess,
+      ...before,
+      ...(avoid ? { avoid } : {}),
     },
     facts,
   );
   if (!c.ok) return c;
+  const fields = [...Object.keys(before), ...(added ? ["avoid"] : [])].filter((f) => f in c.basics);
   const saved: SavedBasics = {
     reference,
     at: new Date().toISOString(),
     start: c.basics,
-    said: said.filter((f) => f in guess),
+    said,
+    ...(remembered && fields.length ? { remembered: { product: remembered.product, fields } } : {}),
     ...(line ? { line } : {}),
     facts,
   };

@@ -22,6 +22,8 @@ export type BasicsPageInput = {
   start: BasicsAnswers;
   /** What they had already said, by field: not asked again. */
   said: string[];
+  /** What earlier films of the product already answered: not asked again either, and marked. */
+  remembered?: { product: string; fields: string[] };
   /** What it is made from so far, in words. */
   made: string[];
   /** A few words to picture it with, and its colors. */
@@ -57,7 +59,7 @@ const css = `
   .one input.free { width: 190px; } .one input.free.on { border-color: var(--pick); box-shadow: inset 0 0 0 1px var(--pick); }
   .one .more:not(:empty) { margin-top: 10px; display: grid; gap: 10px; } .one .small { color: var(--muted); font-size: 14px; line-height: 1.45; text-wrap: pretty; } .one .sub { padding: 11px; } .sub p { margin-bottom: 8px; font-size: 14px; } .tool .one .sub .key { height: 40px; font-size: 14px; }
   .one ul { list-style: none; margin: 0; padding: 10px 13px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-  .rows { display: grid; margin: 10px -4px 0; } .tool .rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 38px; padding: 5px 10px; text-align: left; font: 400 15px/1.35 var(--sans); } .rows span { flex: none; color: var(--muted); } .rows b { margin-left: auto; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 10px -4px 0; } .tool .rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 38px; padding: 5px 10px; text-align: left; font: 400 15px/1.35 var(--sans); } .rows span { flex: none; color: var(--muted); } .tool .rows i { margin-left: auto; flex: none; color: var(--muted); font: 400 13px/1.35 var(--sans); } .rows i[hidden] { display: none; } .rows i:not([hidden]) + b { margin-left: 0; } .rows b { margin-left: auto; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .start .nav { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 4px 4px; } .nav .feet { gap: 8px; } .nav .skip { margin-left: auto; } .nav .skip + .key.main { margin-left: 0; } .nav .later { margin-left: auto; text-decoration: none; } .nav .later[hidden] { display: none; } .nav .later:not([hidden]) + .key.main { margin-left: 0; }
   .start .agent { color: var(--muted); font-size: 14px; line-height: 1.45; } .agent b { font-weight: 500; color: var(--text); } .nav .said { color: #bdbcb4; font-size: 14px; line-height: 1.45; } .nav .said.bad { color: var(--danger); } .nav .call { justify-self: start; }
   .nav .copy textarea { height: 96px; margin-bottom: 8px; }
@@ -99,6 +101,8 @@ const script = `
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t), list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1));
   const { edit, own } = FILM;
+  /** What came from earlier films of the product. */
+  const OLD = FILM.remembered ? FILM.remembered.fields : [];
 
   // ── What can be answered.
   const PLACES = { instagram: ["Instagram Reels", "9:16"], tiktok: ["TikTok", "9:16"], youtube: ["YouTube Shorts", "9:16"], video: ["YouTube", "16:9"], site: ["My website", "16:9"], feed: ["LinkedIn or Instagram feed", "1:1"] };
@@ -121,7 +125,7 @@ const script = `
       length: len in LENGTHS ? len : "text", lengthText: len in LENGTHS ? "" : len, sound: b.sound, voice: b.voice || "any", music: b.music ? "yes" : "no",
       language: known ? b.language : "text", languageText: known ? "" : b.language, audience: b.audience || "", tone: [...b.tone], must: b.must || "", ask: b.ask || "", avoid: b.avoid || "", words: (b.colors && b.colors.words) || "", standout: (b.colors && b.colors.standout) || "" };
   };
-  let s = from(FILM.start), mine = Object.fromEntries(FILM.said.map((f) => [f, true]));
+  let s = from(FILM.start), mine = Object.fromEntries([...FILM.said, ...OLD].map((f) => [f, true]));
 
   /** Seconds, as anyone writes them: 45, 45 s, 1:30, 2 min, 20-30, between 20 and 30. */
   const read = (t) => {
@@ -160,8 +164,8 @@ const script = `
     const large = !edit || s.edits.includes("behind") || s.edits.includes("graphics");
     return ["places", refits() && "fit", edit && "edits", "length", "sound", s.sound === "voice" && "voice", "music", words && "language", !edit && "audience", "tone", large && "colors", "must", "ask", "avoid", "made"].filter(Boolean);
   };
-  /** The ones asked one by one: what they said in their request is only read at the end. */
-  const asked = () => steps().filter((f) => !FILM.said.includes(f));
+  /** The ones asked one by one: what they said in their request, or for an earlier film, is only read at the end. */
+  const asked = () => steps().filter((f) => !FILM.said.includes(f) && !OLD.includes(f));
   const Q = {
     places: ["Where will you publish it?", "It decides the shape of the video and where its words fit. Pick as many as you need.", "Published on"],
     fit: ["Your video is " + SHAPE[nearest][0].toLowerCase() + ". How should it fit there?", "The screen where you publish it has another shape.", "On the screen"],
@@ -178,7 +182,7 @@ const script = `
     ask: ["What should the viewer do?", "It is the last thing they see. If it isn't needed, leave it empty.", "The viewer should"],
     avoid: ["What don't you want to see?", "A color, a word, a style. If there is nothing, go on.", "Not to be seen"],
     made: ["What is it made from?", "This is what there is so far.", "Made from"],
-    end: ["Ready to start with this?", "Press anything you want to change."],
+    end: ["Ready to start with this?", "Press anything you want to change." + (OLD.length ? " What is marked “as before” comes from the films of " + FILM.remembered.product + " you approved." : "")],
   };
   const glyph = (shape) => '<em style="aspect-ratio:' + SHAPE[shape][1] + '"></em>';
   const key = (f, v, t) => '<button type="button" class="key" data-f="' + f + '" data-v="' + esc(v) + '">' + (f === "places" ? glyph(PLACES[v][1]) : f === "otherShape" ? glyph(v) : "") + esc(t) + "</button>";
@@ -222,6 +226,8 @@ const script = `
     sound: () => SOUND[s.sound], voice: () => VOICE[s.voice], music: () => MUSIC[s.music], language, audience: () => s.audience.trim() || "Not said",
     tone: () => (s.tone.length ? list(low(s.tone.map((t) => TONE[t]))) : "Whatever suits it"), colors: () => (s.words || s.standout ? [s.words, s.standout && s.standout + " to stand out"].filter(Boolean).join(", ") : "Whatever suits it"), must: () => s.must.trim() || nothing, ask: () => s.ask.trim() || nothing, avoid: () => s.avoid.trim() || nothing, made: () => FILM.made.join(", "),
   };
+  /** Still as it was remembered: once they change it, it is this film's. */
+  const WAS = Object.fromEntries(OLD.map((f) => [f, VALUE[f]()])), asBefore = (f) => f in WAS && VALUE[f]() === WAS[f];
 
   // ── The frame, as they answer.
   const preview = () => {
@@ -260,11 +266,12 @@ const script = `
     for (const b of $$(".body .key[data-f]")) { const { f, v } = b.dataset; b.setAttribute("aria-pressed", chosen(f, v)); b.classList.toggle("guess", !mine[f] && f !== "places" && f !== "otherShape"); }
     for (const i of $$(".free")) { const f = i.dataset.t; i.classList.toggle("on", f === "other" ? !!s.other.trim() : s[TEXT[f]] === "text" && !!s[f].trim()); }
     for (const b of $$("[data-value]")) b.textContent = VALUE[b.dataset.value]();
+    for (const i of $$("[data-old]")) i.hidden = !asBefore(i.dataset.old);
     const bars = $(".bars"), all = asked(), n = open === "end" ? all.length : all.indexOf(open) + 1;
     if (bars) { bars.innerHTML = all.map((_, i) => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + (open === "end" ? "" : "<span>" + n + " of " + all.length + "</span>"); bars.setAttribute("aria-label", open === "end" ? "All answered" : "Question " + n + " of " + all.length); }
     preview(); sendable();
   };
-  const row = (f) => '<button type="button" data-open="' + f + '"><span>' + Q[f][2] + '</span><b data-value="' + f + '"></b></button>';
+  const row = (f) => '<button type="button" data-open="' + f + '"><span>' + Q[f][2] + "</span>" + (OLD.includes(f) ? '<i data-old="' + f + '">as before</i>' : "") + '<b data-value="' + f + '"></b></button>';
   const ask = (f, fromEnd) => {
     open = f; back = fromEnd === true;
     const end = f === "end";

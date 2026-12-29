@@ -27,6 +27,8 @@ export type Start = {
   at: string;
   /** The person answers the basics before anything else: not so in a film from before they were asked. */
   asks?: true;
+  /** The product it is of, by the name the person gave it. */
+  product?: string;
 };
 
 const file = (dir: string) => join(dir, "start.json");
@@ -41,12 +43,19 @@ export function startOf(dir: string): Start | null {
   }
 }
 
-export function saveStart(dir: string, goal: Goal, asked: string, asks = false): Start {
+export function saveStart(
+  dir: string,
+  goal: Goal,
+  asked: string,
+  asks = false,
+  product?: string,
+): Start {
   const start: Start = {
     goal,
     asked,
     at: new Date().toISOString(),
     ...(asks ? { asks } : {}),
+    ...(product ? { product } : {}),
   };
   mkdirSync(dir, { recursive: true });
   writeWhole(file(dir), JSON.stringify(start, null, 2) + "\n");
@@ -95,6 +104,24 @@ export function namesPage(asked: string, url: string): boolean {
         !NOBODYS.has(part) &&
         (words.has(part) || (part.length >= 8 && run.includes(part.replaceAll("-", "")))),
     );
+}
+
+/** A name as it is compared: with no accents, capitals or extra spaces. */
+export const plainName = (name: string) =>
+  name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Whether the person said this product's name: whole, and not as a part of another word. */
+export function namesProduct(asked: string, product: string): boolean {
+  const said = plainName(asked);
+  const name = plainName(product);
+  if (!/[\p{L}\p{N}]/u.test(name)) return false;
+  // Some scripts write no spaces between words.
+  if (/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]/u.test(name))
+    return said.includes(name);
+  const letter = /[\p{L}\p{N}]/u;
+  for (let i = said.indexOf(name); i >= 0; i = said.indexOf(name, i + 1))
+    if (!letter.test(said[i - 1] ?? "") && !letter.test(said[i + name.length] ?? "")) return true;
+  return false;
 }
 
 /** The faces a film with no page is set in: ours, that come with the renderer. */
