@@ -25,6 +25,8 @@ export default function Files() {
   .material/<page>/       what you picked to make it of
   .stories/<page>/        the storyboards, and yours
   .sketches/<page>/       every sketch, with its code and its clip
+  .products/<name>.json   what your approved films of a product answered, so the
+                          next one doesn't ask it. You can edit it or delete it
 browser/                  the browser it renders with
 render/                   what Remotion renders from`}</Block>
           ),

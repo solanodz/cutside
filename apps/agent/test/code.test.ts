@@ -14,6 +14,7 @@ import { allowedFor, brandModule, compileFilm } from "../src/code.ts";
 import { anglesDir, saveAngleChoice, saveAngles } from "../src/angles.ts";
 import { saveBrief } from "../src/brief.ts";
 import { saveNotes } from "../src/notes.ts";
+import { saveStart } from "../src/start.ts";
 import { saveStories, storyDir } from "../src/story.ts";
 import {
   checkSketches,
@@ -1097,6 +1098,20 @@ describe("a film written as code", () => {
         next: expect.stringContaining("other shape they need") as string,
       });
       expect(shapesAsked(workDir, "acme-film")).toMatchObject([{ shape: "1:1" }]);
+    });
+
+    it("is remembered for the product's next one, and approved even if it can't be", async () => {
+      const { ctx, workDir, ref } = await written();
+      const kept = join(workDir, ".products");
+      saveStart(ref, "film", "A film of Acme", false, "Acme");
+      await askBasics(ctx, "acme", { statement: "A film of Acme.", language: "English" });
+      chooseBasics(ctx, "acme", { tone: [] });
+      // A file where its folder goes.
+      writeFileSync(kept, "");
+      expect(approve(ctx, "acme-film", "me")).toMatchObject({ ok: true });
+      rmSync(kept);
+      expect(approve(ctx, "acme-film", "me")).toMatchObject({ ok: true });
+      expect(readdirSync(kept)).toHaveLength(1);
     });
 
     it("waits to be written again: another angle, story or pick", async () => {

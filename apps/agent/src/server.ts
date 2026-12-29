@@ -78,6 +78,9 @@ Then start_film, with their request word for word. It says what it understood, f
 
 Right after start_film, every film: ask_basics, before anything is proposed. It asks the person on a page, one question at a time, what the film has to go by: where they will publish it, how long it is, how it is heard, its music and language, for whom, how it feels, what can't be left out and what they don't want. You give it what you understood, so they only correct it, and say in said what they had already told you. Then call wait_for_choice with step "basics"; an answer in the chat goes to choose_basics. Ask none of that in the chat, and go by it to the end: each next repeats what counts for that step. If they change their mind later, choose_basics again with only that.
 
+Give start_film the product the film is about, if they named it. What they answered in the films of that product they approved is remembered: start_film tells you, for you to tell them, and ask_basics fills it in by itself.
+What is remembered isn't what they said in this request: never put it in said. If this request says otherwise, the request wins.
+
 An edit goes: start_film, look_at_video, ask_basics, write_brief, propose_story (one plan of their video, moment by moment), get_film_craft and propose_sketches, write_film_code, render_stills, wait_for_notes. There are no readings to pick and no material page: what it says is what they asked. Their video plays whole and in its order, unless they asked for something else, there or on that page.
 
 A film goes through these steps. With no page, step 5 is skipped, and where a step says the page's words, it is what the person said and gave:
@@ -298,6 +301,15 @@ export function createServer(ctx: ToolContext): McpServer {
         look: Look.optional().describe(
           "For a film with no page: its colors, from what they asked or what is seen in what they gave. White on near black if left out.",
         ),
+        product: z
+          .string()
+          .trim()
+          .min(1)
+          .max(60)
+          .optional()
+          .describe(
+            "The product, brand or project the film is about, by the name the person gave it in asked: what they approved in its earlier films isn't asked again. Refused if they didn't write it. Leave it out if they named none, and never give Cutside only because they asked for the tool.",
+          ),
       },
     },
     async (input, extra) =>

@@ -13,7 +13,7 @@ type Tool = { name: string; takes: readonly string[]; does: ReactNode; returns: 
 const reading: Tool[] = [
   {
     name: "start_film",
-    takes: ["name", "goal", "asked", "url", "videos", "images", "look"],
+    takes: ["name", "goal", "asked", "url", "videos", "images", "look", "product"],
     does: "The start of every film: what you asked, in your words, and what you gave for it. A page, videos, pictures, any of them together, or nothing else.",
     returns:
       "What it understood, for you to correct, what there is to work with, and the step that comes next for that film.",

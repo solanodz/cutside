@@ -407,6 +407,13 @@ describe("the page before a film", () => {
     // What the person wrote can't close the page's script.
     expect(html.match(/<\/script>/g)).toHaveLength(1);
   });
+  it("says which answers come from earlier films", () => {
+    expect(page()).not.toContain('"remembered":');
+    const remembered = { product: "</script>Acme", fields: ["language"] };
+    const html = page({ remembered });
+    expect(html).toContain('"fields":["language"]');
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+  });
   it("has a script that a browser can read", () => {
     const script = /<script>([\s\S]*)<\/script>/.exec(page())?.[1] ?? "";
     expect(() => new Script(script)).not.toThrow();

@@ -175,10 +175,12 @@ import {
   type Goal,
   type Look,
   namesPage,
+  namesProduct,
   saveStart,
   startOf,
   writeOwn,
 } from "./start.ts";
+import { learn, rememberedFor, rememberedInWords } from "./product.ts";
 import { applyEdits, type Edit } from "./edits.ts";
 import {
   footageIn,
@@ -919,6 +921,7 @@ export type StartInput = {
   videos?: { path: string; label?: string | undefined }[] | undefined;
   images?: { path: string; label?: string | undefined }[] | undefined;
   look?: Look | undefined;
+  product?: string | undefined;
 };
 
 /** Said when a page was going to be read that the person never named. */
@@ -930,7 +933,7 @@ export const notNamed = (url: string) =>
  * videos, their pictures, any of them together, or only what they said.
  */
 export async function startFilm(ctx: ToolContext, input: StartInput) {
-  const { name, goal, asked, url, videos = [], images = [], look } = input;
+  const { name, goal, asked, url, videos = [], images = [], look, product } = input;
   if (!VIDEO_NAME.test(name))
     return {
       started: false,
@@ -940,6 +943,12 @@ export async function startFilm(ctx: ToolContext, input: StartInput) {
   if (url !== undefined && !namesPage(asked, url)) return { started: false, error: notNamed(url) };
   const dir = referenceDir(ctx.workDir, name);
   const again = existsSync(join(dir, "dna.json"));
+  const was = startOf(dir);
+  if (product !== undefined && !namesProduct(`${was?.asked ?? ""}\n${asked}`, product))
+    return {
+      started: false,
+      error: `The person didn't say "${product}", so it isn't this film's product. Leave product out, or give the name as they wrote it.`,
+    };
   if (goal === "edit" && !videos.length && !(again && footageIn(dir).length))
     return {
       started: false,
@@ -961,7 +970,6 @@ export async function startFilm(ctx: ToolContext, input: StartInput) {
       error: `"${name}" is already the film of ${readDna(dir).url}. Start this one under another name.`,
     };
 
-  const was = startOf(dir);
   if (url !== undefined) {
     const read = await extractReference(ctx, name, url);
     if ("error" in read) return { started: false, error: read.error };
@@ -969,7 +977,7 @@ export async function startFilm(ctx: ToolContext, input: StartInput) {
     writeOwn(dir, join(await ctx.publicDir(), "fonts"), look);
   // A film already on its way from before they were asked goes on as it was.
   const asks = !again || was?.asks === true || chosenAngle(ctx.workDir, name) === null;
-  saveStart(dir, goal, asked, asks);
+  saveStart(dir, goal, asked, asks, product ?? was?.product);
   // What it says was decided for another kind of film.
   if (was && was.goal !== goal) {
     dropAngles(ctx.workDir, name);
@@ -1000,6 +1008,11 @@ export async function startFilm(ctx: ToolContext, input: StartInput) {
   ];
   const main = own[0];
   const warnings = readDna(dir).warnings ?? [];
+  // Said only while there is something to ask: after, it is in what they answered.
+  const remembered =
+    asks && !chosenBasics(ctx.workDir, name)
+      ? rememberedFor(ctx.workDir, name, goal === "edit")
+      : null;
   return {
     started: true,
     reference: name,
@@ -1021,6 +1034,7 @@ export async function startFilm(ctx: ToolContext, input: StartInput) {
         : from.length
           ? `I'm making a film from ${from.join(", ")}.`
           : "I'm making a film from what you told me, with type and drawings in motion.",
+      ...(remembered ? [rememberedInWords(remembered)] : []),
     ],
     ...digest(dir),
     ...(page ? { guide: READING_GUIDE } : {}),
@@ -1042,7 +1056,7 @@ export async function readPage(ctx: ToolContext, name: string, url: string, aske
   if (!known && !namesPage(`${start?.asked ?? ""}\n${asked}`, url)) return { error: notNamed(url) };
   const read = await extractReference(ctx, name, url);
   if (!("error" in read) && start && !known && asked)
-    saveStart(dir, start.goal, `${start.asked}\n${asked}`, start.asks === true);
+    saveStart(dir, start.goal, `${start.asked}\n${asked}`, start.asks === true, start.product);
   return read;
 }
 
@@ -1218,7 +1232,13 @@ export async function askBasics(ctx: ToolContext, reference: string, understood:
   const own =
     main && (edit || !hasPage(dir)) ? { w: main.w, h: main.h, seconds: main.seconds } : null;
   const facts: Facts = { edit, own };
-  const r = saveUnderstood(ctx.workDir, reference, understood, facts);
+  const r = saveUnderstood(
+    ctx.workDir,
+    reference,
+    understood,
+    facts,
+    rememberedFor(ctx.workDir, reference, edit),
+  );
   if (!r.ok)
     return { proposed: false, errors: r.errors, next: "Fix the errors and ask_basics again." };
   const out = basicsDir(ctx.workDir, reference);
@@ -1236,6 +1256,7 @@ export async function askBasics(ctx: ToolContext, reference: string, understood:
       own,
       start: r.saved.start,
       said: r.saved.said,
+      ...(r.saved.remembered ? { remembered: r.saved.remembered } : {}),
       made: madeFrom(dir),
       line: r.saved.line ?? (edit ? "Your words" : "Your film"),
       ground: colorOf(measured?.bg) ?? "#111111",
@@ -1254,6 +1275,11 @@ export async function askBasics(ctx: ToolContext, reference: string, understood:
     toThePerson: [
       `Before starting ${reference}, a few questions, one at a time: ${address}`,
       ...basicsInWords(r.saved.start, facts),
+      ...(r.saved.remembered
+        ? [
+            `From the films of ${r.saved.remembered.product} you approved, and not asked again: ${r.saved.remembered.fields.join(", ")}.`,
+          ]
+        : []),
       served
         ? "That is what I understood. Change what you like on the page and press Start: it comes straight back to me. You can also just tell me here."
         : "That is what I understood. Tell me what you would change, or that it is right.",
@@ -4252,6 +4278,14 @@ export function approve(
     seal: seal(approvalStatement(name, story.hash)),
   };
   writeWhole(p.approval, JSON.stringify(approval, null, 2) + "\n");
+  // What they answered for a film they approve holds for the product's next one.
+  try {
+    const reference = filmReference(story.text);
+    if (reference) learn(ctx.workDir, reference, name);
+  } catch (e) {
+    // Approved all the same: the next film asks again.
+    console.error(`What "${name}" goes by couldn't be remembered: ${sayError(e)}`);
+  }
   const vouched = vouchedClaims(ctx, name);
   return {
     ok: true,
