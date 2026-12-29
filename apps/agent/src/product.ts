@@ -275,7 +275,11 @@ export function learn(workDir: string, reference: string, film: string): void {
 
   const said = rejections(basics.avoid);
   const has = (all: string[], what: string) => all.some((w) => sameName(w, what));
-  const offered = shown.includes("avoid") ? rejections(saved?.start.avoid) : [];
+  // What this request took out was shown too: it stays only if they put it back.
+  const offered = [
+    ...(shown.includes("avoid") ? rejections(saved?.start.avoid) : []),
+    ...(saved?.remembered?.dropped ?? []),
+  ];
   const kept = product.avoid.filter((a) => has(said, a.what) || !has(offered, a.what));
   const added = said.filter(
     (w) =>
@@ -341,7 +345,10 @@ export function markTold(
 const SOUNDS = { muted: "it works with no sound", voice: "a voice narrates it", own: "" };
 const VOICES = { any: "", woman: "a woman's voice", man: "a man's voice", mine: "your own voice" };
 
-/** What is remembered, in one line for the person. */
+/**
+ * What is remembered, in one line for the person. Said before anyone has looked at what this
+ * request changes of it, so it tells how it was, never how this film will be.
+ */
 export function rememberedInWords({ product, answers: a, avoid }: Remembered): string {
   const parts = [
     a.language ? `in ${a.language}` : "",
@@ -354,5 +361,5 @@ export function rememberedInWords({ product, answers: a, avoid }: Remembered): s
     a.ask ? `at the end: ${a.ask}` : "",
     avoid.length ? `not to be seen: ${avoid.join(", ")}` : "",
   ].filter(Boolean);
-  return `From the films of ${product} you approved, I remember: ${parts.join("; ")}. You see it all before this one starts, and can change it.`;
+  return `This is how the films of ${product} you approved before were: ${parts.join("; ")}. Where you ask for something else now, what you ask for now counts. You see it all before this one starts, and can change it.`;
 }

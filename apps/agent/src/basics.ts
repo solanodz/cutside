@@ -9,6 +9,7 @@ import { TONES, type Tone } from "./brief.ts";
 import { writeWhole } from "./files.ts";
 import { seal, sealed } from "./seal.ts";
 import { SHAPES, type Shape } from "./shapes.ts";
+import { plainName } from "./start.ts";
 import { Hex } from "./transcript.ts";
 
 /** Where a film may go, and the shape its screen has there. The first three put things over it. */
@@ -139,6 +140,12 @@ export const Understood = Basics.partial().extend({
     .describe(
       "What the person themself already said in their request, by field: it isn't asked again, only shown at the end. Never what you guessed, nor what is remembered from earlier films: that is filled in by itself.",
     ),
+  wantsNow: z
+    .array(text(AVOID_MOST).min(1))
+    .optional()
+    .describe(
+      'Of what they didn\'t want to see in earlier films (remembered.avoid, in what start_film returned), the ones this request asks for now, each written as it is there. With "Blue" and "Bounces" remembered, a request for a blue film gives ["Blue"]: that one goes and "Bounces" stays. Only what the request contradicts in their own words, never what you would rather have. The page shows them what was taken out, and they can put it back. Leave it out when nothing is contradicted.',
+    ),
   line: text(60)
     .optional()
     .describe(
@@ -168,12 +175,15 @@ export const rejections = (avoid = ""): string[] =>
     .map((w) => w.trim())
     .filter(Boolean);
 
+/** Whether two of them say the same: capitals, accents and spaces don't count. */
+const sameThing = (a: string, b: string) => plainName(a) === plainName(b);
+
 /** Those of this film and the remembered ones: each whole or not at all, as many as fit. */
 function allAvoided(now: string | undefined, before: string[]): { avoid: string; added: boolean } {
   let avoid = now ?? "";
   let added = false;
   for (const what of before) {
-    const has = rejections(avoid).some((w) => w.toLowerCase() === what.toLowerCase());
+    const has = rejections(avoid).some((w) => sameThing(w, what));
     const longer = avoid ? `${avoid}; ${what}` : what;
     if (!has && longer.length > AVOID_MOST) continue;
     if (!has) avoid = longer;
@@ -193,7 +203,12 @@ export type SavedBasics = {
   start: Basics;
   said: Understood["said"];
   /** What came from earlier films of the product: shown as such, and not asked. */
-  remembered?: { product: string; fields: string[] };
+  remembered?: {
+    product: string;
+    fields: string[];
+    /** What they didn't want to see before and this request asks for: out, for them to see it. */
+    dropped?: string[];
+  };
   line?: string;
   facts: Facts;
   chosen?: Chosen;
@@ -287,7 +302,8 @@ function check(
 
 /**
  * Saves what was understood, for the person to answer. What they answered before is asked again.
- * What they said in this request comes first, then what is remembered, then what was guessed.
+ * What they said in this request comes first, then what is remembered, then what was guessed. Of
+ * what they don't want to see, only what this request asks for goes, and the page says so.
  */
 export function saveUnderstood(
   workDir: string,
@@ -298,13 +314,27 @@ export function saveUnderstood(
 ): { ok: true; saved: SavedBasics } | { ok: false; errors: Errors } {
   const r = Understood.safeParse(input);
   if (!r.success) return { ok: false, errors: errorsOf(r.error) };
-  const { said: marked, line, ...guess } = r.data;
+  const { said: marked, line, wantsNow = [], ...guess } = r.data;
   const said = marked.filter((f) => f in guess);
   const before = Object.fromEntries(
     Object.entries(remembered?.answers ?? {}).filter(([f]) => !said.some((s) => s === f)),
   );
-  // What they don't want to see adds up.
-  const { avoid, added } = allAvoided(guess.avoid, remembered?.avoid ?? []);
+  const known = remembered?.avoid ?? [];
+  const errors = wantsNow.flatMap((w, i) => {
+    const message = !known.some((k) => sameThing(k, w))
+      ? `"${w}" isn't among what they didn't want to see in earlier films, so nothing was taken out. ${known.length ? `Give it as it is remembered: ${known.map((k) => `"${k}"`).join(", ")}.` : "Nothing is remembered there."} Leave it out if none of those is what they ask for now.`
+      : rejections(guess.avoid).some((a) => sameThing(a, w))
+        ? `"${w}" is in avoid too: either they ask for it now or they don't want to see it.`
+        : "";
+    return message ? [{ path: `wantsNow.${String(i)}`, message }] : [];
+  });
+  if (errors.length) return { ok: false, errors };
+  const dropped = known.filter((k) => wantsNow.some((w) => sameThing(k, w)));
+  // The rest of what they don't want to see adds up.
+  const { avoid, added } = allAvoided(
+    guess.avoid,
+    known.filter((k) => !dropped.includes(k)),
+  );
   const c = check(
     {
       places: [],
@@ -325,7 +355,15 @@ export function saveUnderstood(
     at: new Date().toISOString(),
     start: c.basics,
     said,
-    ...(remembered && fields.length ? { remembered: { product: remembered.product, fields } } : {}),
+    ...(remembered && (fields.length || dropped.length)
+      ? {
+          remembered: {
+            product: remembered.product,
+            fields,
+            ...(dropped.length ? { dropped } : {}),
+          },
+        }
+      : {}),
     ...(line ? { line } : {}),
     facts,
   };

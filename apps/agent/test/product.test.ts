@@ -187,6 +187,103 @@ describe("the next film of a product", () => {
   });
 });
 
+describe("what this request asks for and they didn't want to see before", () => {
+  const BEFORE = { ...FIRST, avoid: "Bounces; Blue; Hype words" };
+  const remembers = () => rememberedFor(ctx.workDir, "second", false)?.avoid;
+  const second = async (understood: object) => {
+    await made("first", ACME, BEFORE);
+    await start("second", ACME);
+    return ask("second", understood);
+  };
+
+  it("goes by itself, and the rest stays", async () => {
+    const saved = await second({ wantsNow: ["blue "] });
+    expect(saved.start.avoid).toBe("Bounces; Hype words");
+    expect(saved.remembered).toMatchObject({ product: "Acme", dropped: ["Blue"] });
+    expect(saved.remembered?.fields).toContain("avoid");
+  });
+
+  it("can be several, or all of it, next to what they don't want now", async () => {
+    const some = await second({ wantsNow: ["Blue", "Bounces"], avoid: "Red", said: ["avoid"] });
+    expect(some.start.avoid).toBe("Red; Hype words");
+    expect(some.remembered?.dropped).toEqual(["Bounces", "Blue"]);
+    const all = await ask("second", { wantsNow: ["Blue", "Bounces", "Hype words"] });
+    expect(all.start).not.toHaveProperty("avoid");
+    expect(all.remembered?.fields).not.toContain("avoid");
+    expect(all.remembered?.dropped).toHaveLength(3);
+  });
+
+  it("is told to the agent when the film starts, and to the person when it is taken out", async () => {
+    await made("first", ACME, BEFORE);
+    expect(await start("second", ACME)).toMatchObject({
+      remembered: { product: "Acme", avoid: ["Bounces", "Blue", "Hype words"] },
+      toThePerson: [
+        expect.any(String),
+        expect.stringContaining("what you ask for now counts") as string,
+      ],
+    });
+    const r = await askBasics(ctx, "second", {
+      statement: "A blue film about boats.",
+      language: "Spanish",
+      wantsNow: ["Blue"],
+    });
+    expect((r as { toThePerson: string[] }).toThePerson.join("\n")).toMatch(
+      /took it out because you ask for it now: Blue\./,
+    );
+    const page = readFileSync(join(ctx.workDir, ".basics", "second", "index.html"), "utf8");
+    expect(page).toContain('"dropped":["Blue"]');
+  });
+
+  it("is refused when it isn't remembered, or they don't want it now either", async () => {
+    await second({});
+    const wrong = (understood: object) =>
+      askBasics(ctx, "second", {
+        statement: "A film of boats.",
+        language: "Spanish",
+        ...understood,
+      });
+    expect(await wrong({ wantsNow: ["Blue", "Green"] })).toMatchObject({
+      proposed: false,
+      errors: [
+        {
+          path: "wantsNow.1",
+          message: expect.stringMatching(/"Green" isn't among.*"Bounces", "Blue"/) as string,
+        },
+      ],
+    });
+    expect(await wrong({ wantsNow: ["Blue"], avoid: "blue" })).toMatchObject({
+      proposed: false,
+      errors: [{ path: "wantsNow.0" }],
+    });
+    // What was asked before stands.
+    expect(loadBasics(ctx.workDir, "second")?.start.avoid).toBe("Bounces; Blue; Hype words");
+    // Nor is it let by when nothing is remembered at all.
+    await start("other");
+    expect(
+      await askBasics(ctx, "other", {
+        statement: "A film of boats.",
+        language: "Spanish",
+        wantsNow: ["Blue"],
+      }),
+    ).toMatchObject({ proposed: false, errors: [{ path: "wantsNow.0" }] });
+  });
+
+  it("is forgotten only once the film is approved", async () => {
+    await second({ wantsNow: ["Blue"] });
+    expect(chooseBasics(ctx, "second", {})).toMatchObject({ chosen: true });
+    expect(remembers()).toContain("Blue");
+    learn(ctx.workDir, "second", "second");
+    expect(remembers()).toEqual(["Bounces", "Hype words"]);
+  });
+
+  it("is still remembered when they put it back", async () => {
+    await second({ wantsNow: ["Blue", "Bounces"] });
+    chooseBasics(ctx, "second", { avoid: "Hype words; Blue" });
+    learn(ctx.workDir, "second", "second");
+    expect(remembers()?.sort()).toEqual(["Blue", "Hype words"]);
+  });
+});
+
 describe("what is remembered", () => {
   it("is what the last film approved said, and an answer left empty is asked again", async () => {
     await made("first", ACME, FIRST);

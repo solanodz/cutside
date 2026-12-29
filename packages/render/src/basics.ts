@@ -22,8 +22,10 @@ export type BasicsPageInput = {
   start: BasicsAnswers;
   /** What they had already said, by field: not asked again. */
   said: string[];
-  /** What earlier films of the product already answered: not asked again either, and marked. */
-  remembered?: { product: string; fields: string[] };
+  /**
+   * What earlier films of the product already answered: not asked again either, and marked. In
+   * dropped, what they didn't want to see and this request asks for: said, for them to put it back. */
+  remembered?: { product: string; fields: string[]; dropped?: string[] };
   /** What it is made from so far, in words. */
   made: string[];
   /** A few words to picture it with, and its colors. */
@@ -48,7 +50,8 @@ const css = `
   .start .covered { left: 0; padding: 0 8px; color: #fff; font: 500 11px/1.2 var(--sans); text-shadow: 0 1px 3px #000; }
 
   .one { align-self: center; justify-self: center; width: min(100%, 488px); max-height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 22px; }
-  .one .body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; overflow-y: auto; padding: 4px; scrollbar-width: none; }
+  .one .body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; overflow-y: auto; padding: 4px; scrollbar-width: none; scroll-padding-bottom: 56px; }
+  .one .body.below { mask-image: linear-gradient(#000 calc(100% - 64px), transparent); } .tool .one .nav .down { width: 46px; padding: 0; margin-left: auto; }
   .one .bars { display: flex; align-items: center; gap: 5px; } .bars i { flex: 1; height: 4px; border-radius: 2px; background: var(--key); transition: background-color 180ms ease; } .bars i.on { background: var(--text); } .bars span { margin-left: 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .one h1 { font-size: 34px; line-height: 1.08; text-wrap: balance; outline: 0; } .one .why { margin-top: -12px; color: var(--muted); font-size: 15px; line-height: 1.45; text-wrap: pretty; }
   .one .comes { animation: comes 180ms var(--out); } @keyframes comes { from { opacity: 0; translate: 0 8px; } }
@@ -59,7 +62,8 @@ const css = `
   .one input.free { width: 190px; } .one input.free.on { border-color: var(--pick); box-shadow: inset 0 0 0 1px var(--pick); }
   .one .more:not(:empty) { margin-top: 10px; display: grid; gap: 10px; } .one .small { color: var(--muted); font-size: 14px; line-height: 1.45; text-wrap: pretty; } .one .sub { padding: 11px; } .sub p { margin-bottom: 8px; font-size: 14px; } .tool .one .sub .key { height: 40px; font-size: 14px; }
   .one ul { list-style: none; margin: 0; padding: 10px 13px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-  .rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 10px -4px 0; } .tool .rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 38px; padding: 5px 10px; text-align: left; font: 400 15px/1.35 var(--sans); } .rows span { flex: none; color: var(--muted); } .tool .rows i { margin-left: auto; flex: none; color: var(--muted); font: 400 13px/1.35 var(--sans); } .rows i[hidden] { display: none; } .rows i:not([hidden]) + b { margin-left: 0; } .rows b { margin-left: auto; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 10px -4px 0; } .tool .rows button { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 2px 16px; width: 100%; min-height: 38px; padding: 5px 10px; text-align: left; font: 400 15px/1.35 var(--sans); } .tool .rows button:focus-visible { outline-offset: -2px; } .rows span { flex: 1 0 auto; color: var(--muted); } .tool .rows i { flex: none; color: var(--muted); font: 400 13px/1.35 var(--sans); } .rows b { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .one .out { padding: 11px 13px; font-size: 14px; line-height: 1.45; } .out p { color: var(--muted); text-wrap: pretty; } .out div { display: flex; align-items: center; gap: 12px; margin-top: 8px; } .out b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; } .tool .one .out .key { flex: none; height: 38px; font-size: 14px; }
   .start .nav { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 4px 4px; } .nav .feet { gap: 8px; } .nav .skip { margin-left: auto; } .nav .skip + .key.main { margin-left: 0; } .nav .later { margin-left: auto; text-decoration: none; } .nav .later[hidden] { display: none; } .nav .later:not([hidden]) + .key.main { margin-left: 0; }
   .start .agent { color: var(--muted); font-size: 14px; line-height: 1.45; } .agent b { font-weight: 500; color: var(--text); } .nav .said { color: #bdbcb4; font-size: 14px; line-height: 1.45; } .nav .said.bad { color: var(--danger); } .nav .call { justify-self: start; }
   .nav .copy textarea { height: 96px; margin-bottom: 8px; }
@@ -86,7 +90,7 @@ export function basicsPage(i: BasicsPageInput): string {
     <div class="nav">
       <p class="agent" hidden><b>Your agent</b> <span class="doing">is waiting for you</span></p><p class="said" role="status"></p><p class="small redo" aria-live="polite" hidden></p>
       <div class="copy" hidden><textarea readonly aria-label="Your answers, to paste in the chat"></textarea><button type="button" class="key">Copy</button></div>
-      <div class="feet"><button type="button" class="key bare prev">Back</button><button type="button" class="key bare skip">Go to the end</button><button type="button" class="key main next">Next</button><a class="key bare later" hidden></a><button type="button" class="key main send" hidden>Start</button></div>
+      <div class="feet"><button type="button" class="key bare prev">Back</button><button type="button" class="key only down" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 16 16"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button type="button" class="key bare skip">Go to the end</button><button type="button" class="key main next">Next</button><a class="key bare later" hidden></a><button type="button" class="key main send" hidden>Start</button></div>
     </div>
   </main></div>
 <script>(() => {
@@ -103,6 +107,8 @@ const script = `
   const { edit, own } = FILM;
   /** What came from earlier films of the product. */
   const OLD = FILM.remembered ? FILM.remembered.fields : [];
+  /** What they didn't want to see in them and this request asks for: out, unless they put it back. */
+  const DROPPED = (FILM.remembered && FILM.remembered.dropped) || [];
 
   // ── What can be answered.
   const PLACES = { instagram: ["Instagram Reels", "9:16"], tiktok: ["TikTok", "9:16"], youtube: ["YouTube Shorts", "9:16"], video: ["YouTube", "16:9"], site: ["My website", "16:9"], feed: ["LinkedIn or Instagram feed", "1:1"] };
@@ -182,7 +188,7 @@ const script = `
     ask: ["What should the viewer do?", "It is the last thing they see. If it isn't needed, leave it empty.", "The viewer should"],
     avoid: ["What don't you want to see?", "A color, a word, a style. If there is nothing, go on.", "Not to be seen"],
     made: ["What is it made from?", "This is what there is so far.", "Made from"],
-    end: ["Ready to start with this?", "Press anything you want to change." + (OLD.length ? " What is marked “as before” comes from the films of " + FILM.remembered.product + " you approved." : "")],
+    end: ["Ready to start with this?", "Press anything you want to change."],
   };
   const glyph = (shape) => '<em style="aspect-ratio:' + SHAPE[shape][1] + '"></em>';
   const key = (f, v, t) => '<button type="button" class="key" data-f="' + f + '" data-v="' + esc(v) + '">' + (f === "places" ? glyph(PLACES[v][1]) : f === "otherShape" ? glyph(v) : "") + esc(t) + "</button>";
@@ -217,6 +223,10 @@ const script = `
       const few = Math.min(12, Math.max(1, Math.round(v[0] / 7))), many = Math.min(16, Math.max(few + 1, Math.round(n / 4.5)));
       return small(n < 8 ? "There is room for one idea." : "There is room for " + few + " to " + many + " moments." + (n > 60 ? " It takes plenty of material not to repeat itself: see what else you can give." : ""));
     },
+    avoid: () => {
+      const out = droppedNow(); if (!out.length) return "";
+      return '<div class="out well"><p>You didn’t want to see this before. It was taken out because you ask for it now.</p>' + out.map((w) => "<div><b>" + esc(w) + "</b>" + (withBack(w).length > MOST ? '<span class="small">No room to put it back</span>' : '<button type="button" class="key" data-back="' + esc(w) + '" aria-label="Put back: ' + esc(w) + '">Put back</button>') + "</div>").join("") + "</div>";
+    },
     tone: () => (s.tone.length === 2 ? small("The first one you picked leads.") : ""),
     made: () => small("Is something missing? Give your agent pictures, videos or a link in the chat."),
   };
@@ -227,7 +237,14 @@ const script = `
     tone: () => (s.tone.length ? list(low(s.tone.map((t) => TONE[t]))) : "Whatever suits it"), colors: () => (s.words || s.standout ? [s.words, s.standout && s.standout + " to stand out"].filter(Boolean).join(", ") : "Whatever suits it"), must: () => s.must.trim() || nothing, ask: () => s.ask.trim() || nothing, avoid: () => s.avoid.trim() || nothing, made: () => FILM.made.join(", "),
   };
   /** Still as it was remembered: once they change it, it is this film's. */
-  const WAS = Object.fromEntries(OLD.map((f) => [f, VALUE[f]()])), asBefore = (f) => f in WAS && VALUE[f]() === WAS[f];
+  const WAS = Object.fromEntries(OLD.map((f) => [f, VALUE[f]()]));
+  /** What they don't want to see, one by one, and the most that fits. */
+  const MOST = 300, things = (t) => t.split(/[;\\n]/).map((w) => w.trim()).filter(Boolean);
+  const plain = (t) => t.normalize("NFD").replace(/\\p{M}/gu, "").toLowerCase().replace(/\\s+/g, " ").trim(), isIn = (all, w) => all.some((x) => plain(x) === plain(w));
+  const droppedNow = () => DROPPED.filter((w) => !isIn(things(s.avoid), w)), withBack = (w) => (s.avoid.trim() ? s.avoid.trim().replace(/;$/, "") + "; " : "") + w;
+  /** Put back, what was taken out is as it was before too. */
+  const others = (t) => things(t).filter((w) => !isIn(DROPPED, w)).join("; ");
+  const asBefore = (f) => f === "avoid" ? (OLD.includes(f) || droppedNow().length < DROPPED.length) && !!s.avoid.trim() && others(s.avoid) === others(FILM.start.avoid || "") : f in WAS && VALUE[f]() === WAS[f];
 
   // ── The frame, as they answer.
   const preview = () => {
@@ -267,15 +284,16 @@ const script = `
     for (const i of $$(".free")) { const f = i.dataset.t; i.classList.toggle("on", f === "other" ? !!s.other.trim() : s[TEXT[f]] === "text" && !!s[f].trim()); }
     for (const b of $$("[data-value]")) b.textContent = VALUE[b.dataset.value]();
     for (const i of $$("[data-old]")) i.hidden = !asBefore(i.dataset.old);
+    const marks = $(".marks"); if (marks) marks.hidden = !$$("[data-old]").some((i) => !i.hidden);
     const bars = $(".bars"), all = asked(), n = open === "end" ? all.length : all.indexOf(open) + 1;
     if (bars) { bars.innerHTML = all.map((_, i) => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + (open === "end" ? "" : "<span>" + n + " of " + all.length + "</span>"); bars.setAttribute("aria-label", open === "end" ? "All answered" : "Question " + n + " of " + all.length); }
-    preview(); sendable();
+    preview(); sendable(); more();
   };
-  const row = (f) => '<button type="button" data-open="' + f + '"><span>' + Q[f][2] + "</span>" + (OLD.includes(f) ? '<i data-old="' + f + '">as before</i>' : "") + '<b data-value="' + f + '"></b></button>';
+  const row = (f) => '<button type="button" data-open="' + f + '"><span>' + Q[f][2] + "</span>" + (OLD.includes(f) || (f === "avoid" && DROPPED.length) ? '<i data-old="' + f + '">as before</i>' : "") + '<b data-value="' + f + '"></b></button>';
   const ask = (f, fromEnd) => {
     open = f; back = fromEnd === true;
     const end = f === "end";
-    $(".body").innerHTML = (back ? "" : '<div class="bars" role="img"></div>') + '<h1 class="comes" tabindex="-1">' + esc(Q[f][0]) + '</h1><p class="why comes">' + esc(Q[f][1]) + '</p><div class="comes">' + (end ? write("statement", "What is made", 300, true) + '<div class="rows">' + steps().map(row).join("") + "</div>" : CONTROL[f]() + (NOTE[f] ? '<div class="more" data-n="' + f + '" aria-live="polite"></div>' : "")) + "</div>";
+    $(".body").innerHTML = (back ? "" : '<div class="bars" role="img"></div>') + '<h1 class="comes" tabindex="-1">' + esc(Q[f][0]) + '</h1><p class="why comes">' + esc(Q[f][1]) + (end && FILM.remembered ? '<span class="marks" hidden> What is marked “as before” comes from the films of ' + esc(FILM.remembered.product) + " you approved.</span>" : "") + '</p><div class="comes">' + (end ? write("statement", "What is made", 300, true) + '<div class="more" data-n="avoid" aria-live="polite"></div><div class="rows">' + steps().map(row).join("") + "</div>" : CONTROL[f]() + (NOTE[f] ? '<div class="more" data-n="' + f + '" aria-live="polite"></div>' : "")) + "</div>";
     if (f === "colors") picker($(".colors"), { palette: FILM.palette, parts: () => [["words", "The words"], ["standout", "What stands out"]], get: (k) => s[k], set: (k, c) => { s[k] = c; mine.colors = true; changed(); } });
     $(".body").scrollTop = 0;
     const all = asked();
@@ -283,7 +301,17 @@ const script = `
     $(".next").hidden = end; $(".next").textContent = back ? "Done" : "Next"; send.hidden = !end;
     update(); store();
   };
-  const go = (by) => { const all = asked(); ask(open === "end" ? all.at(-1) : back ? "end" : all[all.indexOf(open) + by] || "end"); $(".one h1").focus({ preventScroll: true }); };
+  const go = (by) => {
+    const all = asked(), from = back ? '[data-open="' + open + '"]' : "";
+    ask(open === "end" ? all.at(-1) : back ? "end" : all[all.indexOf(open) + by] || "end");
+    // Back from a row of the list, they go on from it.
+    const row = from && $(from); if (row) row.focus(); else $(".one h1").focus({ preventScroll: true });
+  };
+
+  // ── There is more under what is seen: it fades, and an arrow goes down.
+  const down = $(".down"), more = () => { const b = $(".body"), has = b.scrollHeight - b.clientHeight - b.scrollTop > 8; b.classList.toggle("below", has); down.hidden = !has; };
+  $(".body").addEventListener("scroll", more, { passive: true });
+  new ResizeObserver(more).observe($(".body"));
 
   // ── Sending it, and what the agent does after.
   const send = $(".send"), said = $(".said"), copy = $(".copy"), who = $(".agent");
@@ -349,6 +377,13 @@ const script = `
     if (b.matches(".next")) return go(1);
     if (b.matches(".skip")) { ask("end"); return $(".one h1").focus({ preventScroll: true }); }
     if (b.dataset.open) { ask(b.dataset.open, true); return $(".one h1").focus({ preventScroll: true }); }
+    if (b === down) return $(".body").scrollBy({ top: $(".body").clientHeight * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (b.dataset.back) {
+      s.avoid = withBack(b.dataset.back); mine.avoid = true;
+      const t = $('[data-t="avoid"]'); if (t) t.value = s.avoid;
+      changed();
+      return ($("[data-back]") || t || $('[data-open="avoid"]')).focus();
+    }
     const { f, v } = b.dataset; if (!f) return;
     // What was guessed goes with their first pick.
     if (f === "tone") s.tone = mine.tone ? (s.tone.includes(v) ? s.tone.filter((x) => x !== v) : [...s.tone, v].slice(-2)) : [v];
