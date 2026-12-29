@@ -30,6 +30,7 @@ export {
 } from "./proposal.js";
 export { basicsPage, type BasicsPageInput } from "./basics.js";
 export { anglesPage, type AngleShown, type AnglesPageInput } from "./angles.js";
+export { changesPage, type ChangeShown, type ChangesPageInput } from "./changes.js";
 export {
   materialPage,
   MOST_MATERIAL,
