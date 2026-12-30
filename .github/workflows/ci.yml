@@ -25,13 +25,13 @@ jobs:
       - run: pnpm turbo run lint typecheck build test
 
   # The package as a person gets it: packed, installed in an empty folder and used up to the draft.
-  # On Windows too: its paths and its npm are their own. And on a Mac, which packs the one that is
-  # published (publish.yml).
+  # On Windows too: its paths and its npm are their own. On a Mac it runs apart (mac.yml), and
+  # always on the one that is published (publish.yml).
   package:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

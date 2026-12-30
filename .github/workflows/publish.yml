@@ -25,14 +25,14 @@ env:
   MCP_PUBLISHER_VERSION: v1.8.28
 
 jobs:
-  # On a Mac: only there is the program that cuts people out of videos built.
-  npm:
+  # On a Mac: only there is the program that cuts people out of videos built. It packs the package
+  # and tries it as a person gets it; what passes is what gets published.
+  package:
     if: ${{ !inputs.hide }}
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v7
       - name: The tag is the version being published
@@ -42,15 +42,43 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @repo/agent test:package
+      - name: The file that was tried, by its exact version
+        id: tried
+        run: echo "file=apps/agent/cutside-$(jq -r .version server.json).tgz" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: ${{ steps.tried.outputs.file }}
+          if-no-files-found: error
+          overwrite: true
+
+  # Publishes that same file. Apart, so that the job allowed to publish installs none of the
+  # repository's dependencies.
+  npm:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install --global npm@^11.5.1
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @repo/agent run package
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
       - name: Publish, unless this version is already there
         run: |
           version="$(jq -r .version server.json)"
-          package="./apps/agent/cutside-$version.tgz"
+          package="./cutside-$version.tgz"
           tar -tzf "$package" | grep -qx package/cutout-macos
           if [ "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://registry.npmjs.org/cutside/$version")" = 200 ]; then
             echo "cutside@$version is already on npm."
@@ -88,7 +116,7 @@ jobs:
         env:
           ENTRY: ${{ inputs.hide }}
         run: ./mcp-publisher status --status deleted --all-versions --yes --message "No longer maintained" "$ENTRY"
-      - name: Publish, once npm shows the version
+      - name: Publish, once npm shows the version and unless it is already there
         if: ${{ !inputs.hide }}
         run: |
           version="$(jq -r .version server.json)"
@@ -96,4 +124,9 @@ jobs:
             curl --fail --silent --output /dev/null "https://registry.npmjs.org/cutside/$version" && break
             sleep 15
           done
-          ./mcp-publisher publish
+          name="$(jq -r '.name | @uri' server.json)"
+          if [ "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://registry.modelcontextprotocol.io/v0.1/servers/$name/versions/$version")" = 200 ]; then
+            echo "$version is already in the registry."
+          else
+            ./mcp-publisher publish
+          fi
