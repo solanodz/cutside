@@ -116,7 +116,7 @@ pnpm check                              # format, lint, types, build and tests
 pnpm --filter @repo/agent test:package  # packs Cutside, installs it in an empty folder and makes a draft
 ```
 
-CI runs both.
+CI runs both, the package on Linux and Windows. On a Mac, the package is tried every night, when a change touches what only a Mac does, and before each version is published.
 
 ## License
 

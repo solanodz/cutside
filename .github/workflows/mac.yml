@@ -1,0 +1,46 @@
+# The package on a Mac. Apart from ci.yml because GitHub often has no Mac to give: the job is then
+# cancelled at 15 minutes without having run. It runs when a change touches what only a Mac does,
+# every night, and by hand. publish.yml tests the published package on a Mac every time.
+name: Mac
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/mac.yml
+      - apps/agent/scripts/pack.ts
+      - apps/agent/scripts/run.ts
+      - apps/agent/scripts/test-package.ts
+      - apps/agent/src/installed.ts
+      - packages/render/native/**
+      - packages/render/src/cutout.ts
+      - packages/render/src/reader.ts
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+    inputs:
+      os:
+        description: "The machine to run on"
+        type: choice
+        options: [macos-latest, macos-26-intel, macos-15-intel]
+        default: macos-latest
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ inputs.os || 'macos-latest' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @repo/agent test:package
