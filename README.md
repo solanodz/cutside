@@ -60,7 +60,8 @@ Here the approval is `pnpm --filter @repo/agent approve <name>`.
 ```mermaid
 flowchart LR
   A[Web page] --> B[Extract]
-  B --> C{You pick the message}
+  B --> Q{You say what it goes by}
+  Q --> C{You pick the message}
   C --> D{You pick the material}
   D --> E{You pick the story}
   E --> F{You pick how each beat moves}
@@ -72,13 +73,14 @@ flowchart LR
 ```
 
 1. **Extract.** The page is read into its colors, type, pictures, videos and components.
-2. **Message.** The agent proposes a few readings of what the film says. You pick one.
-3. **Material.** You pick which of the page's pieces the film is made of.
-4. **Story.** The agent proposes storyboards, beat by beat. You pick one and change it.
-5. **Sketches.** Every beat comes in two or three moving sketches. You pick one of each.
-6. **Film.** The agent writes one film in code (React and Remotion) from what you picked.
-7. **Draft.** The film is played and measured: text that is cut, unreadable or overlapping, buttons, and pictures, components or fonts that aren't the page's. You compare each draft with the one before, and bring back a scene you liked better.
-8. **Render.** Once you approve it, it renders in full quality. Then you can ask for it vertical, square or wide.
+2. **What it goes by.** A page asks you, one question at a time, where you will publish it, how long it is, how it sounds and who it is for. What you already said isn't asked again. Once you approve a film, what holds for its product (its language, audience, tone, sound, colors and what you don't want to see) is kept on your computer, and the next film of that product starts from it.
+3. **Message.** The agent proposes a few readings of what the film says. You pick one.
+4. **Material.** You pick which of the page's pieces the film is made of.
+5. **Story.** The agent proposes storyboards, beat by beat. You pick one and change it.
+6. **Sketches.** Every beat comes in two or three moving sketches. You pick one of each.
+7. **Film.** The agent writes one film in code (React and Remotion) from what you picked.
+8. **Draft.** The film is played and measured: text that is cut, unreadable or overlapping, buttons, and pictures, components or fonts that aren't the page's. You compare each draft with the one before, and bring back a scene you liked better.
+9. **Render.** Once you approve it, it renders in full quality. Then you can ask for it vertical, square or wide.
 
 You can go back to any of these and change your mind: the page says what stays and what is made again.
 
