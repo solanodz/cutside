@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Doc } from "../_parts/doc";
-import { Block, C, Defs, List, Note, P } from "../_parts/ui";
+import { Block, C, Defs, List, Note, P, To } from "../_parts/ui";
 
 export const metadata: Metadata = {
   title: "What it says",
@@ -32,6 +32,16 @@ export default function Message() {
                   "Its language, who it is for, how it feels, what can't be left out, what the viewer should do, and what you don't want to see.",
                 ]}
               />
+              <P>
+                Once you approve a film, what holds for its product is remembered: its language, who
+                it is for, how it feels, how it sounds, its colors, what the viewer should do and
+                what you don&apos;t want to see. The product is the one you name in your request, or
+                the one the page&apos;s site belongs to. Its next film asks only the rest, and at
+                the end you see what is remembered, marked &ldquo;as before&rdquo;. What you ask for
+                now comes first: if you ask for something you didn&apos;t want to see before, only
+                that comes off the list, and you can put it back. It is a file on your computer that
+                you can <To href="/docs/files">edit or delete</To>.
+              </P>
               <P>
                 At the end you read it all, change what you like and start. Go back to it at any
                 time: only what depended on your change is made again.

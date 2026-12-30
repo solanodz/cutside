@@ -45,9 +45,7 @@ tool_timeout_sec = 900
 
 Then tell your agent:
 
-> Use Cutside to make a motion graphics film from https://your-site.com. Before you start, ask me how
-> long it should be, in which format, and if I have music. Show me the options at each step and wait
-> for me to pick. Render the final only when I say so.
+> Use Cutside to make a motion graphics film from https://your-site.com
 
 It works the same without a page. Say what you want, and give the full path of what you have:
 
@@ -63,7 +61,17 @@ The agent does the work and you make the decisions, all in one tab of your brows
 and it goes straight back to your agent. The page says what the agent is doing meanwhile, and goes to
 what comes next by itself once it is ready for you. You can also just answer in the chat.
 
-An edit of your video goes straight to its story, and with no page, everything you gave goes in.
+First it asks you, one question at a time, what the film has to go by: where you will publish it, how
+long it is, how it sounds, who it is for, what you don't want to see. What you already said in your
+request isn't asked again.
+
+Once you approve a film, what holds for its product is remembered: its language, who it is for, how it
+feels, how it sounds, its colors, what the viewer should do and what you don't want to see. The next
+film of that product asks only the rest. At the end you see what is remembered, marked "as before",
+and can change it. If you ask for something else now, that counts.
+
+Then come the steps below. An edit of your video goes straight to its story, and with no page,
+everything you gave goes in.
 
 1. **What it says.** Two or three readings, each in one sentence. Pick one, or rewrite it.
 2. **What it's made of.** Everything your page has that a film can show: its components, videos and
@@ -91,6 +99,8 @@ It asks you to type the name back. If the film changes after your yes, you are a
 ## Where things live
 
 - `~/.cutside` (or `CUTSIDE_HOME`): videos, page extractions and the render bundle.
+- `~/.cutside/videos/.products/<name>.json`: what is remembered of a product. You can edit it or
+  delete it.
 - `~/.config/cutside/seal.key` (or `CUTSIDE_SEAL_KEY`): the key your approvals are
   sealed with. An approval written by hand, without it, doesn't count.
 
