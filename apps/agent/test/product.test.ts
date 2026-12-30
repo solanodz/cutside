@@ -227,11 +227,21 @@ describe("what this request asks for and they didn't want to see before", () => 
       language: "Spanish",
       wantsNow: ["Blue"],
     });
-    expect((r as { toThePerson: string[] }).toThePerson.join("\n")).toMatch(
-      /took it out because you ask for it now: Blue\./,
-    );
+    // First of all, and next insists on it: what is said before a tool is called may be shortened.
+    const { toThePerson, next } = r as { toThePerson: string[]; next: string };
+    expect(toThePerson[0]).toMatch(/^"Blue".*you don't want to see.*put it back/);
+    expect(next).toMatch(/first line.*put it back/);
     const page = readFileSync(join(ctx.workDir, ".basics", "second", "index.html"), "utf8");
     expect(page).toContain('"dropped":["Blue"]');
+  });
+
+  it("leaves what is said first as it was when nothing was taken out", async () => {
+    await made("first", ACME, BEFORE);
+    await start("second", ACME);
+    const r = await askBasics(ctx, "second", { statement: "Boats at night.", language: "Spanish" });
+    const { toThePerson, next } = r as { toThePerson: string[]; next: string };
+    expect(toThePerson[0]).toContain("a few questions");
+    expect(next).not.toContain("first line");
   });
 
   it("is refused when it isn't remembered, or they don't want it now either", async () => {

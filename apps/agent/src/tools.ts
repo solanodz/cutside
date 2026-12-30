@@ -1040,7 +1040,7 @@ export async function startFilm(ctx: ToolContext, input: StartInput) {
       ? {
           remembered: {
             ...remembered,
-            how: "From the films of this product they approved. ask_basics fills it in by itself. Where this request says otherwise, the request wins: give that answer and put its field in said; and for something in avoid that they ask for now, give it in wantsNow, as it is written here.",
+            how: "From the films of this product they approved. ask_basics fills it in by itself. Where this request says otherwise, the request wins: give that answer and put its field in said; and for something in avoid that they ask for now, give it in wantsNow, as it is written here. Don't tell them yet that it comes off their list: ask_basics returns how to say it.",
           },
         }
       : {}),
@@ -1277,10 +1277,21 @@ export async function askBasics(ctx: ToolContext, reference: string, understood:
   const served = await servePage(ctx, reference, page, "basics");
   if (!served) openNow(ctx, page);
   const address = served ?? pathToFileURL(page).href;
+  const dropped = r.saved.remembered?.dropped;
+  const them = dropped?.length === 1 ? "it" : "them";
+  // What an agent says before it calls a tool may reach them shortened: this can't be what is lost.
+  const first = dropped
+    ? " However short you are, start with the first line, whole: what came off the list of what they don't want to see, and that they can put it back on it."
+    : "";
   return {
     proposed: true,
     page: address,
     toThePerson: [
+      ...(dropped
+        ? [
+            `${dropped.map((d) => `"${d}"`).join(" and ")} came off the list of what you don't want to see, because you ask for ${them} now: this film can have ${them}. If that's wrong, put ${them} back on that list${served ? " on the page" : ""} or tell me.`,
+          ]
+        : []),
       `Before starting ${reference}, a few questions, one at a time: ${address}`,
       ...basicsInWords(r.saved.start, facts),
       ...(r.saved.remembered?.fields.length
@@ -1288,18 +1299,13 @@ export async function askBasics(ctx: ToolContext, reference: string, understood:
             `From the films of ${r.saved.remembered.product} you approved, and not asked again: ${r.saved.remembered.fields.join(", ")}.`,
           ]
         : []),
-      ...(r.saved.remembered?.dropped
-        ? [
-            `You didn't want to see this before, and I took it out because you ask for it now: ${r.saved.remembered.dropped.join("; ")}. If I got it wrong, put it back${served ? " on the page" : ""} or tell me.`,
-          ]
-        : []),
       served
         ? "That is what I understood. Change what you like on the page and press Start: it comes straight back to me. You can also just tell me here."
         : "That is what I understood. Tell me what you would change, or that it is right.",
     ],
     next: served
-      ? `Give the person the lines of toThePerson, in their language, with the link as it is. ${COMES_UP} Call wait_for_choice with step "basics" right away: it returns what they answered. If they answer in the chat instead, record it with choose_basics. Never answer for them.`
-      : "Give the person the lines of toThePerson, in their language, and stop there. When they answer, record it with choose_basics. Never answer for them.",
+      ? `Give the person the lines of toThePerson, in their language, with the link as it is.${first} ${COMES_UP} Call wait_for_choice with step "basics" right away: it returns what they answered. If they answer in the chat instead, record it with choose_basics. Never answer for them.`
+      : `Give the person the lines of toThePerson, in their language, and stop there.${first} When they answer, record it with choose_basics. Never answer for them.`,
   };
 }
 

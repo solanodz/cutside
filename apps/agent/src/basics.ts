@@ -138,13 +138,13 @@ export const Understood = Basics.partial().extend({
     .array(z.enum(SAID))
     .default([])
     .describe(
-      "What the person themself already said in their request, by field: it isn't asked again, only shown at the end. Never what you guessed, nor what is remembered from earlier films: that is filled in by itself.",
+      "The questions the person already answered themself in their request, by field: they aren't asked, only shown at the end. What the film is about answers none: must goes here only when they said that something has to be in it or can't be left out. What they told you about it is still a good start for must, given there and left out of here, so that they are asked. Never what you guessed, nor what is remembered from earlier films: that is filled in by itself.",
     ),
   wantsNow: z
     .array(text(AVOID_MOST).min(1))
     .optional()
     .describe(
-      'Of what they didn\'t want to see in earlier films (remembered.avoid, in what start_film returned), the ones this request asks for now, each written as it is there. With "Blue" and "Bounces" remembered, a request for a blue film gives ["Blue"]: that one goes and "Bounces" stays. Only what the request contradicts in their own words, never what you would rather have. The page shows them what was taken out, and they can put it back. Leave it out when nothing is contradicted.',
+      'Of what they didn\'t want to see in earlier films (remembered.avoid, in what start_film returned), the ones this request asks for now, each written as it is there. With "Blue" and "Bounces" remembered, a request for a blue film gives ["Blue"]: "Blue" comes off that list, so the film can have it, and "Bounces" stays on it. Only what the request contradicts in their own words, never what you would rather have. The page shows them what came off, and they can put it back on. Leave it out when nothing is contradicted.',
     ),
   line: text(60)
     .optional()
